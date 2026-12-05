@@ -43,6 +43,7 @@
 html, body, div, nav, header {
 	margin: 0;
 	padding: 0;
+	box-sizing: border-box;
 }
 html {
 	scroll-padding-top: 100px;
@@ -259,6 +260,23 @@ header {
 	transform: scale(0.5);
 	margin: 0 0 0 10px;
 }
+@media (max-width: 900px) { /* tighter header */
+	header .nav-link img, header .nav-link svg {
+		margin: 0 5px;
+	}
+	header .nav-link.home-nav-logo img, header .nav-link.home-nav-logo svg {
+		margin: 0 10px;
+	}
+	header .nav-link.github {
+		margin-left: 0;
+	}
+	nav.before-menu {
+		margin-left: 5px;
+	}
+	nav.after-menu {
+		margin-right: 5px;
+	}
+}
 .search-opener, .previous-page-link, .next-page-link {
 	opacity: 0.65;
 }
@@ -464,17 +482,24 @@ nav.site-nav .selected > a {
 	.main-content {
 		margin: 10px 20px 40px 20px;
 	}
+	main table {
+		display: block;
+		overflow-x: auto;
+	}
 }
 @media (min-width: 768px) { /* wide screens */
 	article {
 		margin: 80px auto 40px auto;
+		width: 100%;
 		max-width: 1000px;
+		box-sizing: border-box;
 		display: flex;
 		flex-direction: row;
 	}
 	aside.page-nav {
 		flex: 0 0 25%;
 		max-width: 25%;
+		box-sizing: border-box;
 		position: relative;
 		padding-right: 20px;
 	}
@@ -530,41 +555,48 @@ nav.page-toc .toc-item:hover {
 	background: var(--hovered-menu-bg);
 }
 nav.page-toc a {
-	display: inline-block;
-	width: 100%;
+	display: block;
 }
 nav.page-toc .toc-item:hover a {
 	color: var(--accent);
 }
-nav.page-toc .h1, nav.page-toc .h2 {
-	display: flex;
-	align-items: stretch;
-}
 nav.page-toc .h1 {
-	padding: 8px 10px 8px 15px;
 	font-size: 100%;
 }
+nav.page-toc .h1 a {
+	padding: 8px 10px 8px 15px;
+}
 nav.page-toc .h2 {
-	padding: 6px 10px 6px 30px;
 	font-size: 90%;
+}
+nav.page-toc .h2 a {
+	padding: 3px 10px 3px 30px;
 }
 nav.page-toc .h3 {
 	display: none; /* remove this line to show h3 in TOC */
-	padding: 6px 10px 6px 40px;
 	font-size: 85%;
+}
+nav.page-toc .h3 a {
+	padding: 3px 10px 3px 40px;
 }
 nav.page-toc .h4 {
 	display: none; /* remove this line to show h4 in TOC */
-	padding: 6px 10px 6px 50px;
 	font-size: 80%;
+}
+nav.page-toc .h4 a {
+	padding: 3px 10px 3px 50px;
 }
 
 /* article main content */
 
+main {
+	overflow-wrap: break-word;
+}
 p.logo {
 	text-align: center;
 }
 main img {
+	display: block;
 	max-width: 100%;
 	padding: 0;
 	line-height: 1.428571429;

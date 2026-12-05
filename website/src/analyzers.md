@@ -29,7 +29,7 @@ cpp_doctest| C++ |  [doctest](https://github.com/doctest/doctest).
 
 Rust specific support of bacon includes reading Cargo.toml files to identify all source directories, and help managing cargo features.
 
-## Cargo build, clippy, test, doc, run
+## Cargo
 
 **Status: <span style="background-color:green;color:white;padding:3px">mature</span>**
 

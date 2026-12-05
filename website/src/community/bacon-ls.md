@@ -89,7 +89,7 @@ supports the following values:
 
 ## Neovim - LazyVim
 
-Bacon-ls is already integrated with [LazyVim](https://lazyvim.org) with [PR #3112](https://github.com/LazyVim/LazyVim/pull/3212):
+Bacon-ls is already integrated with [LazyVim](https://lazyvim.org) with [PR #3212](https://github.com/LazyVim/LazyVim/pull/3212):
 
 ```lua
 vim.g.lazyvim_rust_diagnostics = "bacon-ls"

@@ -15,9 +15,9 @@
 	--toc-inactive-border: 4px solid transparent;
 	--toc-active-border: 4px solid var(--accent);
 	--prev-next-separator: none;
-	--prev-next-border: thin solid #bbb3;
-	--prev-next-bg: var(--toc-bg);
-	--hovered-prev-next-bg: var(--hovered-toc-item-bg);
+	--prev-next-border: thin solid var(--accent);
+	--prev-next-bg: #fff;
+	--hovered-prev-next-bg: linear-gradient(#444,#222);
 	--link-fg: #000;
 	--hovered-link-bg: #ff8080;
 	--code-fg: #111;
@@ -69,4 +69,17 @@ main h3 {
 }
 main h4 {
 	color: #111;
+}
+
+/* prev/next links at the bottom of the page */
+
+.prev-next .nav-link {
+	color: #222;
+}
+.prev-next .nav-link svg, .prev-next .nav-link svg path {
+	fill: var(--accent);
+	stroke: var(--accent);
+}
+.prev-next .nav-link:hover {
+	color: #fff;
 }
