@@ -15,6 +15,7 @@ const tag_score = {
     H6: 50,
     TABLE: 30,
     UL: 30,
+    OL: 30,
     P: 10,
 };
 let panel_wrapper = null;
@@ -26,6 +27,15 @@ function close() {
         document.body.removeChild(panel_wrapper);
         panel_wrapper = null;
     }
+}
+
+// Build the regex matching a user typed pattern at a word start
+function pattern_regex(pattern, flags) {
+    let source = RegExp.escape(pattern);
+    if (/^\w/.test(pattern)) {
+        source = `\\b${source}`;
+    }
+    return RegExp(source, flags);
 }
 
 // Add a page to search
@@ -50,10 +60,14 @@ async function add_menu_docs(css_selector) {
         const links = menu.querySelectorAll('a');
         for (const link of links) {
             let href = link.getAttribute('href');
-            if (/^([^:]*)/.test(href)) {
+            if (/^[^:]*$/.test(href)) { // skip external and javascript: links
                 const name = link.textContent.trim();
                 href = href.replace(/#.*$/, ''); // remove hash
-                await add_doc(name, href);
+                try {
+                    await add_doc(name, href);
+                } catch (err) {
+                    console.warn(`ddoc search: can't load ${href}`, err);
+                }
             }
         }
     }
@@ -61,7 +75,7 @@ async function add_menu_docs(css_selector) {
 
 // Return [{doc_idx, score, page, section, href, tag, extract}] of matching docs
 function search_docs({pattern}) {
-    let regex = RegExp(`\\b${pattern}`, 'i');
+    let regex = pattern_regex(pattern, 'i');
     let matches = [];
     for (let i = 0; i < docs.length; i++) {
         let doc = docs[i];
@@ -79,7 +93,7 @@ function search_docs({pattern}) {
         }
         let title_added = false;
         for (let container of content) {
-            for (element of container.children) {
+            for (let element of container.children) {
                 if (element.tagName === 'SCRIPT') {
                     continue;
                 }
@@ -94,7 +108,7 @@ function search_docs({pattern}) {
                     continue;
                 }
                 if (regex.test(element.textContent)) {
-                    let score = page_score + tag_score[element.tagName] || 10;
+                    let score = page_score + (tag_score[element.tagName] || 10);
                     let match ={
                         doc_idx: i,
                         page: doc.name,
@@ -105,9 +119,14 @@ function search_docs({pattern}) {
                     };
                     title_added = true;
                     if (!is_title && element.tagName !== 'TABLE') {
-                        match.extract = element.textContent.trim()
-                            .replace(/\s+/g, ' ')
-                            .substring(0, 400);
+                        // the extract starts a little before the first match
+                        let text = element.textContent.trim().replace(/\s+/g, ' ');
+                        let m = regex.exec(text);
+                        let start = m ? Math.max(0, m.index - 30) : 0;
+                        if (start > 0) {
+                            start = Math.min(text.indexOf(' ', start) + 1 || m.index, m.index);
+                        }
+                        match.extract = (start > 0 ? '…' : '') + text.substring(start, start + 400);
                     }
                     matches.push(match);
                 }
@@ -131,7 +150,7 @@ function highlight_if_needed() {
 
 // wrap matches with <mark> in the current page
 function highlight_matches({pattern}) {
-    let regex = RegExp(`\\b${pattern}`, 'ig');
+    let regex = pattern_regex(pattern, 'ig');
     let content = document.body.querySelectorAll(content_selector);
     for (let container of content) {
         highlight_matches_in_element(regex, container);
@@ -206,6 +225,23 @@ function highlight_matches_in_element(regex, element) {
     });
 }
 
+// append text to parent, with the matches of regex (global) wrapped in <mark>
+function append_marked(parent, text, regex) {
+    let last_index = 0;
+    for (const m of text.matchAll(regex)) {
+        if (m.index > last_index) {
+            parent.appendChild(document.createTextNode(text.slice(last_index, m.index)));
+        }
+        const mark = document.createElement('mark');
+        mark.textContent = m[0];
+        parent.appendChild(mark);
+        last_index = m.index + m[0].length;
+    }
+    if (last_index < text.length) {
+        parent.appendChild(document.createTextNode(text.slice(last_index)));
+    }
+}
+
 function open_search_panel() {
     let wrapper = document.createElement('div');
     wrapper.className = 'ddoc-search-panel-wrapper';
@@ -245,6 +281,7 @@ function open_search_panel() {
         let matches = search_docs({
             pattern,
         });
+        let mark_regex = pattern_regex(pattern, 'ig');
         if (matches.length === 0) {
             results.innerHTML = '<span class=ddoc-search-no-result>No results</span>';
             return;
@@ -274,7 +311,7 @@ function open_search_panel() {
             if (match.extract) {
                 let extract = document.createElement('div');
                 extract.className = 'ddoc-search-result-extract';
-                extract.textContent = match.extract;
+                append_marked(extract, match.extract, mark_regex);
                 item.appendChild(extract);
             }
             results.appendChild(item);
@@ -316,9 +353,10 @@ function open_search_panel() {
             });
             event.preventDefault();
         } else if (event.key === 'Enter') {
-            // enter
-            if (selection_index >= 0 && selection_index < items.length) {
-                let links = items[selection_index].querySelectorAll('a');
+            // enter: open the selected result, or the first one
+            let idx = selection_index >= 0 ? selection_index : 0;
+            if (idx < items.length) {
+                let links = items[idx].querySelectorAll('a');
                 if (links.length > 0) {
                     // when building results, we may set up more than one link
                     // (eg: page and section), we take the last one which
