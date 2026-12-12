@@ -30,7 +30,8 @@ impl JobStack {
         let concrete = match job_ref {
             JobRef::Default => settings.default_job.clone(),
             JobRef::Initial => settings
-                .arg_job
+                .launch_args
+                .job
                 .as_ref()
                 .unwrap_or(&settings.default_job)
                 .clone(),

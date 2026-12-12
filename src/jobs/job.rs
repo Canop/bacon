@@ -74,6 +74,9 @@ pub struct Job {
     /// Minimum delay to wait before restarting the job after a change is detected.
     pub grace_period: Option<Period>,
 
+    /// Whether to display the contextual help line
+    pub help_line: Option<bool>,
+
     /// Whether to hide the scrollbar
     pub hide_scrollbar: Option<bool>,
 
@@ -113,6 +116,10 @@ pub struct Job {
     #[serde(default)]
     pub on_success: Option<Action>,
 
+    /// Whether to start in reverse mode: focus at the bottom,
+    /// items in reverse order, status bar on top
+    pub reverse: Option<bool>,
+
     /// Whether to display how many files triggered the current run.
     pub show_changes_count: Option<bool>,
 
@@ -135,6 +142,9 @@ pub struct Job {
     #[serde(default)]
     pub sounds: SoundLibrary,
 
+    /// Whether to start in summary mode
+    pub summary: Option<bool>,
+
     /// A list of directories that will be watched if the job
     /// is run on a package.
     /// src, examples, tests, and benches are implicitly included
@@ -144,6 +154,9 @@ pub struct Job {
     /// An optional working directory for the job command, which
     /// would override the package directory.
     pub workdir: Option<PathBuf>,
+
+    /// Whether to start with long lines wrapped
+    pub wrap: Option<bool>,
 
     /// Where to anchor the scroll when the output changes and the user didn't scroll up manually.
     ///
@@ -195,8 +208,20 @@ impl Job {
     pub fn expand_env_vars(&self) -> bool {
         self.expand_env_vars.unwrap_or(true)
     }
+    pub fn help_line(&self) -> bool {
+        self.help_line.unwrap_or(true)
+    }
     pub fn hide_scrollbar(&self) -> bool {
         self.hide_scrollbar.unwrap_or(false)
+    }
+    pub fn reverse(&self) -> bool {
+        self.reverse.unwrap_or(false)
+    }
+    pub fn summary(&self) -> bool {
+        self.summary.unwrap_or(false)
+    }
+    pub fn wrap(&self) -> bool {
+        self.wrap.unwrap_or(true)
     }
     pub fn need_stdout(&self) -> bool {
         self.need_stdout.unwrap_or(false)
@@ -261,6 +286,9 @@ impl Job {
         if let Some(v) = job.file_watch_strategy {
             self.file_watch_strategy = Some(v);
         }
+        if let Some(b) = job.help_line {
+            self.help_line = Some(b);
+        }
         if let Some(b) = job.hide_scrollbar {
             self.hide_scrollbar = Some(b);
         }
@@ -290,6 +318,12 @@ impl Job {
         if let Some(v) = job.on_failure.as_ref() {
             self.on_failure = Some(v.clone());
         }
+        if let Some(b) = job.reverse {
+            self.reverse = Some(b);
+        }
+        if let Some(b) = job.summary {
+            self.summary = Some(b);
+        }
         if let Some(v) = job.watch.as_ref() {
             self.watch = Some(v.clone());
         }
@@ -303,6 +337,9 @@ impl Job {
         self.sounds.apply(&job.sounds);
         if let Some(p) = job.workdir.as_ref() {
             self.workdir = Some(p.clone());
+        }
+        if let Some(b) = job.wrap {
+            self.wrap = Some(b);
         }
         if let Some(v) = job.scroll_anchor {
             self.scroll_anchor = Some(v);
@@ -340,6 +377,10 @@ fn test_job_apply() {
         kill: Some(vec!["die".to_string()]),
         need_stdout: Some(true),
         grace_period: Some(Period::from_str("20ms").unwrap()),
+        help_line: Some(false),
+        reverse: Some(true),
+        summary: Some(true),
+        wrap: Some(false),
         on_change_strategy: Some(OnChangeStrategy::KillThenRestart),
         on_success: Some(Action::from_str("refresh").unwrap()),
         on_failure: Some(Action::from_str("play-sound(name=car-horn)").unwrap()),

@@ -65,7 +65,7 @@ pub fn run(
     let (action_tx, action_rx) = termimad::crossbeam::channel::unbounded();
     let mut message = None;
     #[cfg(unix)]
-    let _server = if settings.listen {
+    let _server = if settings.listen() {
         match Server::new(context, action_tx.clone()) {
             Ok(server) => Some(server),
             Err(e) => {

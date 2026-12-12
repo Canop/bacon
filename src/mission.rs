@@ -149,10 +149,11 @@ impl Mission<'_> {
             return Ok(command);
         }
 
+        let launch_args = &self.settings.launch_args;
         let mut no_default_features_done = false;
         let mut features_done = false;
         let mut last_is_features = false;
-        let mut tokens = tokens.chain(&self.settings.additional_job_args);
+        let mut tokens = tokens.chain(&launch_args.additional_job_args);
         let mut has_double_dash = false;
         for arg in tokens.by_ref() {
             if arg == "--" {
@@ -163,12 +164,12 @@ impl Mission<'_> {
                 break;
             }
             if last_is_features {
-                if self.settings.all_features {
+                if launch_args.all_features {
                     debug!("ignoring features given along --all-features");
                 } else {
                     features_done = true;
                     // arg is expected there to be the list of features
-                    match (&self.settings.features, self.settings.no_default_features) {
+                    match (&launch_args.features, launch_args.no_default_features) {
                         (Some(features), false) => {
                             // we take the features of both the job and the args
                             command.arg("--features");
@@ -200,15 +201,15 @@ impl Mission<'_> {
                 command.arg(arg);
             }
         }
-        if self.settings.no_default_features && !no_default_features_done {
+        if launch_args.no_default_features && !no_default_features_done {
             command.arg("--no-default-features");
         }
-        if self.settings.all_features {
+        if launch_args.all_features {
             command.arg("--all-features");
         }
         if !features_done {
-            if let Some(features) = &self.settings.features {
-                if self.settings.all_features {
+            if let Some(features) = &launch_args.features {
+                if launch_args.all_features {
                     debug!("not using features because of --all-features");
                 } else {
                     command.arg("--features");

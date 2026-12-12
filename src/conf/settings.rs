@@ -13,52 +13,21 @@ use {
 /// The settings used in the application.
 ///
 /// They're immutable during the execution of the missions.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Settings {
     pub additional_alias_args: Option<Vec<String>>,
-    pub additional_job_args: Vec<String>,
-    pub all_features: bool,
-    pub arg_job: Option<ConcreteJobRef>,
+    /// Launch arguments, which override the configuration
+    pub launch_args: Args,
     /// Path of the files which were used to build the settings
     /// (note that not all settings come from files)
     pub config_files: Vec<PathBuf>,
     pub default_job: ConcreteJobRef,
     pub exports: ExportsSettings,
-    pub features: Option<String>, // comma separated list
-    pub help_line: bool,
     pub jobs: HashMap<String, Job>,
     pub keybindings: KeyBindings,
-    pub no_default_features: bool,
-    pub reverse: bool,
-    pub summary: bool,
-    pub wrap: bool,
-    /// Whether to listen for actions on a unix socket (if on unix)
-    pub listen: bool,
+    /// Whether to listen for actions on a unix socket, according to the config
+    listen: bool,
     pub all_jobs: Job,
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            arg_job: Default::default(),
-            additional_job_args: Default::default(),
-            additional_alias_args: Default::default(),
-            summary: false,
-            wrap: true,
-            reverse: false,
-            help_line: true,
-            no_default_features: Default::default(),
-            all_features: Default::default(),
-            features: Default::default(),
-            keybindings: Default::default(),
-            jobs: Default::default(),
-            default_job: Default::default(),
-            exports: Default::default(),
-            config_files: Default::default(),
-            listen: false,
-            all_jobs: Default::default(),
-        }
-    }
 }
 
 impl Settings {
@@ -136,18 +105,6 @@ impl Settings {
         config: &Config,
     ) {
         self.all_jobs.apply(&config.all_jobs);
-        if let Some(b) = config.summary {
-            self.summary = b;
-        }
-        if let Some(b) = config.wrap {
-            self.wrap = b;
-        }
-        if let Some(b) = config.reverse {
-            self.reverse = b;
-        }
-        if let Some(b) = config.help_line {
-            self.help_line = b;
-        }
         #[allow(deprecated)] // for compatibility
         if config.vim_keys == Some(true) {
             self.keybindings.add_vim_keys();
@@ -170,63 +127,20 @@ impl Settings {
         }
         self.exports.apply_config(config);
     }
+    /// Store the launch arguments, which override the configuration
     pub fn apply_args(
         &mut self,
         args: &Args,
     ) {
-        if let Some(job) = &args.job {
-            self.arg_job = Some(job.clone());
+        if let Some(b) = args.launch_export_locations() {
+            self.exports.set_locations_export_auto(b);
         }
-        if args.no_summary {
-            self.summary = false;
-        }
-        if args.summary {
-            self.summary = true;
-        }
-        if args.no_wrap {
-            self.wrap = false;
-        }
-        if args.wrap {
-            self.wrap = true;
-        }
-        if args.no_reverse {
-            self.reverse = false;
-        }
-        if args.help_line {
-            self.help_line = true;
-        }
-        if args.no_help_line {
-            self.help_line = false;
-        }
-        if args.export_locations {
-            self.exports.set_locations_export_auto(true);
-        }
-        if args.no_export_locations {
-            self.exports.set_locations_export_auto(false);
-        }
-        if args.reverse {
-            self.reverse = true;
-        }
-        if args.no_default_features {
-            self.no_default_features = true;
-        }
-        if args.all_features {
-            self.all_features = true;
-        }
-        if args.features.is_some() {
-            self.features.clone_from(&args.features);
-        }
-        #[cfg(unix)]
-        {
-            if args.listen {
-                self.listen = true;
-            }
-            if args.no_listen {
-                self.listen = false;
-            }
-        }
-        self.additional_job_args
-            .clone_from(&args.additional_job_args);
+        self.launch_args = args.clone();
+    }
+    /// Whether to listen for actions on a unix socket
+    #[cfg(unix)]
+    pub fn listen(&self) -> bool {
+        self.launch_args.launch_listen().unwrap_or(self.listen)
     }
 
     pub fn check(&self) -> Result<()> {
@@ -240,4 +154,29 @@ impl Settings {
         }
         Ok(())
     }
+}
+
+#[test]
+fn test_args_override_config() {
+    use clap::Parser;
+    let config: Config = toml::from_str(
+        r#"
+        listen = true
+        [exports.locations]
+        auto = false
+        "#,
+    )
+    .unwrap();
+    let mut settings = Settings::default();
+    settings.apply_config(&config);
+    let locations_auto = |settings: &Settings| settings.exports.exports["locations"].auto;
+    assert!(!locations_auto(&settings));
+    #[cfg(unix)]
+    assert!(settings.listen());
+
+    let args = Args::try_parse_from(["bacon", "--no-listen", "--export-locations"]).unwrap();
+    settings.apply_args(&args);
+    assert!(locations_auto(&settings));
+    #[cfg(unix)]
+    assert!(!settings.listen());
 }

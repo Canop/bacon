@@ -108,10 +108,16 @@ impl<'a, 'm> MissionState<'a, 'm> {
         } else {
             termimad::terminal_size()
         };
-        let help_line = mission
-            .settings
-            .help_line
-            .then(|| HelpLine::new(mission.settings));
+        let settings = mission.settings;
+        let job = &mission.job;
+        let args = &settings.launch_args;
+        let help_line = args
+            .launch_help_line()
+            .unwrap_or(job.help_line())
+            .then(|| HelpLine::new(settings));
+        let summary = args.launch_summary().unwrap_or(job.summary());
+        let wrap = args.launch_wrap().unwrap_or(job.wrap());
+        let reverse = args.launch_reverse().unwrap_or(job.reverse());
         let show_changes_count = mission.job.show_changes_count();
         let scroll_anchor = mission.job.scroll_anchor();
         Ok(Self {
@@ -123,10 +129,10 @@ impl<'a, 'm> MissionState<'a, 'm> {
             width,
             height,
             computing: true,
-            summary: mission.settings.summary,
-            wrap: mission.settings.wrap,
+            summary,
+            wrap,
             backtrace: None,
-            reverse: mission.settings.reverse,
+            reverse,
             show_changes_count,
             status_skin,
             scroll: 0,

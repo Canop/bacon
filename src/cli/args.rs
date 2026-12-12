@@ -29,7 +29,7 @@ Complete documentation at https://dystroy.org/bacon
 ";
 
 /// Launch arguments
-#[derive(Debug, Parser)]
+#[derive(Debug, Clone, Default, Parser)]
 #[command(
     author,
     about,
@@ -205,6 +205,31 @@ impl Args {
         }
         Ok(())
     }
+    /// Summary mode, if specified at launch
+    pub fn launch_summary(&self) -> Option<bool> {
+        flag_pair(self.summary, self.no_summary)
+    }
+    /// Wrapping mode, if specified at launch
+    pub fn launch_wrap(&self) -> Option<bool> {
+        flag_pair(self.wrap, self.no_wrap)
+    }
+    /// Reverse mode, if specified at launch
+    pub fn launch_reverse(&self) -> Option<bool> {
+        flag_pair(self.reverse, self.no_reverse)
+    }
+    /// Help line display, if specified at launch
+    pub fn launch_help_line(&self) -> Option<bool> {
+        flag_pair(self.help_line, self.no_help_line)
+    }
+    /// Locations export, if specified at launch
+    pub fn launch_export_locations(&self) -> Option<bool> {
+        flag_pair(self.export_locations, self.no_export_locations)
+    }
+    /// Listening on a unix socket, if specified at launch
+    #[cfg(unix)]
+    pub fn launch_listen(&self) -> Option<bool> {
+        flag_pair(self.listen, self.no_listen)
+    }
     pub fn write_help(
         &self,
         w: &mut impl Write,
@@ -229,4 +254,29 @@ impl Args {
         }
         printer.write_help(w)
     }
+}
+
+/// The value given by a `--xxx`/`--no-xxx` pair of flags, the positive one
+/// winning when both are given
+fn flag_pair(
+    yes: bool,
+    no: bool,
+) -> Option<bool> {
+    if yes {
+        Some(true)
+    } else if no {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+#[test]
+fn test_flag_pairs() {
+    let args = Args::try_parse_from(["bacon", "--summary", "--no-summary", "--no-wrap"]).unwrap();
+    assert_eq!(args.launch_summary(), Some(true));
+    assert_eq!(args.launch_wrap(), Some(false));
+    assert_eq!(args.launch_reverse(), None);
+    let args = Args::try_parse_from(["bacon", "--no-help-line"]).unwrap();
+    assert_eq!(args.launch_help_line(), Some(false));
 }

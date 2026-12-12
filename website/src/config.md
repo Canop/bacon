@@ -47,6 +47,19 @@ This file usually contains project specific jobs and shortcuts and should be sav
 
 It's a good idea to put here the triggers for specific jobs.
 
+## Application Settings
+
+Those settings apply to the whole application and can't be set per job.
+Like [job properties](#job-properties), they can be defined in any configuration file.
+
+field | meaning | default
+:-|:-|:-
+additional_alias_args | arguments appended when a job runs a cargo alias | `["--color", "always"]`
+default_job | the job run when none is given at launch, [see below](#default-job) | `"check"`
+exports | exports, keyed by name, [see below](#exports) |
+jobs | job definitions, keyed by name, [see below](#jobs) |
+keybindings | key bindings, [see below](#key-bindings) |
+listen | listen for actions on a unix socket, [see below](#listen) | `false`
 
 # Jobs
 
@@ -74,31 +87,43 @@ The job is defined by the following fields:
 
 field | meaning | default
 :-|:-|:-
-allow_failures | if `true`, the action is considered a success even when there are test failures | `false`
-allow_warnings | if `true`, the action is considered a success even when there are warnings | `false`
+allow_failures | consider the job successful even when there are test failures | `false`
+allow_warnings | consider the job successful even when there are warnings | `false`
 analyzer | command output parser, see below | `"standard"`
-apply_gitignore | if `true` the job isn't triggered when the modified file is excluded by gitignore rules | `true`
+apply_gitignore | don't trigger the job when the modified file is excluded by gitignore rules | `true`
 background | compute in background and display only on end | `true`
-capture_mouse | whether to capture the mouse, see [below](#mouse-capture) | `false`
+capture_mouse | capture the mouse, see [below](#mouse-capture) | `false`
 command | the tokens making the command to execute (first one is the executable) |
-default_watch | whether to watch default files (`Cargo.toml`, `src`, `tests`, `examples`, `build.rs`, and `benches`). When it's set to `false`, only the files in your `watch` parameter are watched | `true`
+default_watch | watch default files (`Cargo.toml`, `src`, `tests`, `examples`, `build.rs`, and `benches`). When `false`, only the files in your `watch` parameter are watched | `true`
 env | a map of environment vars, for example `env.LOG_LEVEL="die"` |
+expand_env_vars | expand environment variables in the command | `true`
+extraneous_args | add the arguments given at launch, eg `--all-features` or `--features`; when `false`, the command is run as is | `true`
 file_watch_strategy | how watched files (not directories) are followed: `parent_dir`, `file`, or `file_poll` | platform dependent
-hide_scrollbar | whether to hide the scrollbar (for easier select & copy) | `false`
-kill | a command replacing the default job interruption (platform dependent, `SIGKILL` on unix). For example `kill = ["kill", "-s", "INT"]` |
+grace_period | delay after a file event during which other events are ignored, eg `"15ms"`, or `"none"` | `"15ms"`
+help_line | display the contextual help line | `true`
+hide_scrollbar | hide the scrollbar (for easier select & copy) | `false`
 ignore | list of glob patterns for files to ignore. Patterns starting with `!` are negations that force-include matching paths, overriding other ignore rules (including `.gitignore`) |
 ignored_lines | regular expressions for lines to ignore |
-extraneous_args | if `false`, the action is run "as is" from `bacon.toml`, eg: no `--all-features` or `--features` inclusion | `true`
-need_stdout |whether we need to capture stdout too (stderr is always captured) | `false`
+kill | a command replacing the default job interruption (platform dependent, `SIGKILL` on unix). For example `kill = ["kill", "-s", "INT"]` |
+need_stdout | capture stdout too (stderr is always captured) | `false`
 on_change_strategy | `wait_then_restart` or `kill_then_restart` |
+on_failure | the action to run when it's not a success |
 on_success | the action to run when there's no error, warning or test failures |
-show_command_error_code | if true, show any non zero status as badge (makes sense for eg `bacon run`) |
+reverse | reverse mode: focus at the bottom, items in reverse order, status bar on top | `false`
 scroll_anchor | `first`, `last`, or `auto` : see [below](#scroll-anchor) | `first`
+show_changes_count | display how many files triggered the current run | `false`
+show_command_error_code | show any non zero status as badge (makes sense for eg `bacon run`) | `false`
 skin | bacon application colors, [see below](#skin) |
+sound | sound notifications settings, [see below](#sound) |
+sounds | custom sound files, keyed by name, [see below](#sound) |
+summary | summary mode: display diagnostics summarized | `false`
 watch | a list of files and directories that will be watched if the job is run on a package. Usual source directories are implicitly included unless `default_watch` is set to false |
 workdir | overrides the execution directory |
+wrap | wrap lines | `true`
 
 All these properties can also be defined before jobs and will apply to all of them unless overridden.
+
+`help_line`, `reverse`, `summary`, and `wrap` can also be set at launch (see `bacon --help`), which overrides the configuration, and `summary` and `wrap` can be toggled with keys in the application.
 
 Beware of job references in `on_success`: you must avoid loops with 2 jobs calling themselves mutually, which would make bacon run all the time.
 
@@ -363,27 +388,6 @@ The `BACON_SOCKET` environment variable moves the socket elsewhere, which is nec
 
 ```bash
 export BACON_SOCKET=~/.cache/my-project.socket
-```
-
-## summary, wrap, reverse
-
-You can change the `summary`, `wrapping`, and `reverse` mode at launch (see `bacon --help`), in the application using keys, and you may set the initial values in this preferences file:
-
-```TOML
-# Uncomment and change the value (true/false) to
-# specify whether bacon should start in summary mode
-#
-# summary = true
-
-# Uncomment and change the value (true/false) to
-# specify whether bacon should start with lines wrapped
-#
-# wrap = true
-
-# In "reverse" mode, the focus is at the bottom, item
-# order is reversed, and the status bar is on top
-#
-# reverse = true
 ```
 
 ## Mouse capture

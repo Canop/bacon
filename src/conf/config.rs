@@ -47,21 +47,12 @@ pub struct Config {
     #[serde(default)]
     pub exports: HashMap<String, ExportConfig>,
 
-    /// Whether to display the contextual help line
-    pub help_line: Option<bool>,
-
     /// Job definitions keyed by their identifier
     #[serde(default)]
     pub jobs: HashMap<String, Job>,
 
     /// Custom keybindings layered on top of the defaults
     pub keybindings: Option<KeyBindings>,
-
-    /// Whether to display the mission output in reverse order.
-    pub reverse: Option<bool>,
-
-    /// Whether to show diagnostics summarized instead of full
-    pub summary: Option<bool>,
 
     /// Deprecated toggle that enables a built-in set of Vim-style keybindings.
     /// Use `keybindings` instead
@@ -70,9 +61,6 @@ pub struct Config {
 
     /// Whether to listen for actions on a unix socket (if on unix)
     pub listen: Option<bool>,
-
-    /// Whether to wrap long lines
-    pub wrap: Option<bool>,
 }
 
 impl Config {
