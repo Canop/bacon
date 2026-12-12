@@ -199,22 +199,23 @@ action | default binding | meaning
 :-|:-|:-
 back | <kbd>Esc</kbd> | get back to the previous page or job, or cancel search
 back-or-quit | | back to previous page or job, quitting if there is none
+clear-output | | clear the displayed output, without running the job again
 copy-unstyled-output | | write the currently displayed job output to the clipboard
+dismiss-top | <kbd>alt</kbd><kbd>t</kbd> | dismiss the type of the top item, or the item itself when it has no type
 dismiss-top-item | <kbd>alt</kbd><kbd>i</kbd> | [dismiss](../cookbook/#deal-with-pedantic) the top item
 dismiss-top-item-type | | dismiss the top item's type
-dismiss-top | <kbd>alt</kbd><kbd>t</kbd> | dismiss the top item's (its type if possible)
 export:name | | runs the [export](#exports) with this name
 focus-file(path) | | show this file's diagnostics first
+focus-goto | <kbd>:</kbd> | focus the input to go to an item by its index
 focus-search | <kbd>/</kbd> | focus the search input
 help | <kbd>h</kbd> or <kbd>?</kbd> | open the help page
 job:job-reference | | execute the job with [job-reference](#job-references)
-replace-job-with:job-reference | | execute the job with [job-reference](#job-references), removing the current one from the history so that `back` skips it
 next-item | | go to the next item, even during a search
 next-match | <kbd>tab</kbd> | go to the next search match, or to the next item when there's no search
 no-op |  | do nothing (may be used to disable a previously set binding)
-open-menu(*menu-definition*) |  | open a user defined menu. For example<br>` "open-menu(intro=a text,actions=[job:ch,export:mx,quit])"`
-open-undismiss-menu | <kbd>alt</kbd><kbd>t</kbd> | open a menu to [undismiss](../cookbook/#deal-with-pedantic) chosen items
 open-jobs-menu | <kbd>ctrl</kbd>-<kbd>j</kbd> | open a menu with all jobs
+open-menu(*menu-definition*) |  | open a user defined menu. For example<br>` "open-menu(intro=a text,actions=[job:ch,export:mx,quit])"`
+open-undismiss-menu | <kbd>alt</kbd><kbd>u</kbd> | open a menu to [undismiss](../cookbook/#deal-with-pedantic) chosen items
 pause |  | disable automatic job execution on change
 play-sound |  | play a [sound](#sound) with optional parameters, eg `play-sound(volume=100%)`
 previous-item | | go to the previous item, even during a search
@@ -222,6 +223,7 @@ previous-match | <kbd>backtab</kbd> | go to the previous search match, or to the
 quit | <kbd>q</kbd> or <kbd>ctrl</kbd><kbd>q</kbd> or <kbd>ctrl</kbd><kbd>c</kbd> | quit
 refresh | <kbd>F5</kbd> | clear output then run current job again
 reload-config | | reload all configuration files
+replace-job-with:job-reference | | execute the job with [job-reference](#job-references), removing the current one from the history so that `back` skips it
 rerun |  | run current job again
 scope-to-failures | <kbd>f</kbd> | restrict job to test failure(s)
 scroll-lines(-1) | <kbd>↑</kbd> | move one line up
@@ -231,12 +233,15 @@ scroll-pages(1) | <kbd>PageDown</kbd> | move one page down
 scroll-to-bottom | <kbd>End</kbd> | scroll to bottom
 scroll-to-top | <kbd>Home</kbd> | scroll to top
 show-item(n) | | scroll to display the diagnostic item with index n at the top
-toggle pause | <kbd>p</kbd> | toggle pause
 toggle-backtrace(level) | <kbd>b</kbd> | enable rust backtrace, level is either `0`, `1`, `2`, or `full`
+toggle-capture-mouse |  | toggle [mouse capture](#mouse-capture) for the current job
+toggle-pause | <kbd>p</kbd> | toggle pause
 toggle-raw-output |  | display the untransformed command output
 toggle-summary | <kbd>s</kbd> | display results as abstracts
 toggle-wrap | <kbd>w</kbd> | toggle line wrapping
 undismiss-all |  | [undismiss](../cookbook/#deal-with-pedantic) all items
+undismiss-diag-type(type) |  | undismiss the items of this diagnostic type
+undismiss-location(location) |  | undismiss the item at this location
 unpause |  | enable automatic job execution on change
 validate | <kbd>enter</kbd> | unfocus the input, keeping the search
 
@@ -401,6 +406,13 @@ capture_mouse = true
 ```
 
 This prevents selecting text with the mouse, unless your terminal lets you bypass the capture (often by holding <kbd>shift</kbd> while selecting).
+
+You may also bind a key to the `toggle-capture-mouse` action, which switches the capture for the current job:
+
+```TOML
+[keybindings]
+m = "toggle-capture-mouse"
+```
 
 ## Sound
 

@@ -494,6 +494,16 @@ fn run_mission(
                     mission_state.toggle_backtrace(level);
                     rerun = true;
                 }
+                Action::ToggleCaptureMouse => {
+                    let app_state = &mut mission_state.app_state;
+                    app_state.set_mouse_capture(w, !app_state.mouse_captured())?;
+                    let message = if app_state.mouse_captured() {
+                        "Mouse captured"
+                    } else {
+                        "Mouse released"
+                    };
+                    mission_state.messages.push(Message::short(message));
+                }
                 Action::TogglePause => match mission_state.auto_refresh {
                     AutoRefresh::Enabled => {
                         mission_state.auto_refresh = AutoRefresh::Paused;

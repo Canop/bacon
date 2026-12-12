@@ -117,6 +117,7 @@ base_volume = "100%" # global volume multiplier
 # alt-s = "toggle-summary"
 # alt-w = "toggle-wrap"
 # alt-b = "toggle-backtrace"
+# m = "toggle-capture-mouse"
 # Home = "scroll-to-top"
 # End = "scroll-to-bottom"
 # Up = "scroll-lines(-1)"

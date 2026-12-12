@@ -92,6 +92,9 @@ impl AppState {
     pub fn headless(&self) -> bool {
         self.terminal.headless
     }
+    pub fn mouse_captured(&self) -> bool {
+        self.terminal.mouse_captured
+    }
     /// Enable or disable the mouse capture (no-op in headless mode)
     pub fn set_mouse_capture(
         &mut self,

@@ -64,6 +64,7 @@ pub enum Action {
     Scroll(ScrollCommand),
     ShowItem(ShowItemCommand),
     ToggleBacktrace(&'static str),
+    ToggleCaptureMouse,
     TogglePause, // either pause or unpause
     ToggleRawOutput,
     ToggleSummary,
@@ -112,6 +113,7 @@ impl Md for Action {
             Self::Scroll(scroll_command) => scroll_command.doc(),
             Self::ShowItem(sic) => sic.doc(),
             Self::ToggleBacktrace(level) => format!("toggle backtrace ({level})"),
+            Self::ToggleCaptureMouse => "toggle mouse capture".to_string(),
             Self::TogglePause => "toggle pause".to_string(),
             Self::ToggleRawOutput => "toggle raw output".to_string(),
             Self::ToggleSummary => "toggle summary".to_string(),
@@ -236,6 +238,7 @@ impl fmt::Display for Action {
                 write!(f, "show-item({item_idx})")
             }
             Self::ToggleBacktrace(level) => write!(f, "toggle-backtrace({level})"),
+            Self::ToggleCaptureMouse => write!(f, "toggle-capture-mouse"),
             Self::TogglePause => write!(f, "toggle-pause"),
             Self::ToggleRawOutput => write!(f, "toggle-raw-output"),
             Self::ToggleSummary => write!(f, "toggle-summary"),
@@ -293,6 +296,7 @@ impl FromStr for Action {
                 };
                 Self::ToggleBacktrace(level)
             }
+            r"^(?:internal:)?toggle-capture-mouse$" => Self::ToggleCaptureMouse,
             r"^(?:internal:)?toggle-summary$" => Self::ToggleSummary,
             r"^(?:internal:)?toggle-wrap$" => Self::ToggleWrap,
             r"^(?:internal:)?(noop|no-op|no-operation)$" => Self::NoOp,
@@ -480,6 +484,7 @@ fn test_action_string_round_trip() {
         Action::Scroll(ScrollCommand::Top),
         Action::ToggleBacktrace("1"),
         Action::ToggleBacktrace("full"),
+        Action::ToggleCaptureMouse,
         Action::TogglePause,
         Action::ToggleSummary,
         Action::ToggleWrap,
