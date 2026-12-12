@@ -79,6 +79,7 @@ allow_warnings | if `true`, the action is considered a success even when there a
 analyzer | command output parser, see below | `"standard"`
 apply_gitignore | if `true` the job isn't triggered when the modified file is excluded by gitignore rules | `true`
 background | compute in background and display only on end | `true`
+capture_mouse | whether to capture the mouse, see [below](#mouse-capture) | `false`
 command | the tokens making the command to execute (first one is the executable) |
 default_watch | whether to watch default files (`Cargo.toml`, `src`, `tests`, `examples`, `build.rs`, and `benches`). When it's set to `false`, only the files in your `watch` parameter are watched | `true`
 env | a map of environment vars, for example `env.LOG_LEVEL="die"` |
@@ -384,6 +385,18 @@ You can change the `summary`, `wrapping`, and `reverse` mode at launch (see `bac
 #
 # reverse = true
 ```
+
+## Mouse capture
+
+Most terminals translate the mouse wheel into arrow keys, which scroll bacon's output, while letting you select text with the mouse.
+
+If the wheel doesn't scroll bacon in your terminal (eg in tmux, or in VS Code's terminal on Windows), you may have bacon capture the mouse:
+
+```TOML
+capture_mouse = true
+```
+
+This prevents selecting text with the mouse, unless your terminal lets you bypass the capture (often by holding <kbd>shift</kbd> while selecting).
 
 ## Sound
 

@@ -103,7 +103,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
             .set_fgbg(skin.status_fg(), skin.status_bg());
         status_skin.italic =
             CompoundStyle::new(Some(skin.status_key_fg()), None, Attribute::Bold.into());
-        let (width, height) = if app_state.headless {
+        let (width, height) = if app_state.headless() {
             (50, 50)
         } else {
             termimad::terminal_size()

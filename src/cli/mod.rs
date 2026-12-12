@@ -15,20 +15,6 @@ use {
         fs,
         io::Write,
     },
-    termimad::crossterm::{
-        QueueableCommand,
-        cursor,
-        terminal::{
-            EnterAlternateScreen,
-            LeaveAlternateScreen,
-        },
-    },
-};
-
-#[cfg(windows)]
-use termimad::crossterm::event::{
-    DisableMouseCapture,
-    EnableMouseCapture,
 };
 
 /// The Write type used by all GUI writing functions
@@ -125,20 +111,8 @@ pub fn run() -> anyhow::Result<()> {
     }
 
     let mut w = writer();
-    if !headless {
-        w.queue(EnterAlternateScreen)?;
-        w.queue(cursor::Hide)?;
-        #[cfg(windows)]
-        w.queue(EnableMouseCapture)?;
-        w.flush()?;
-    }
-    let result = tui::app::run(&mut w, settings, &args, &context, headless);
-    if !headless {
-        #[cfg(windows)]
-        w.queue(DisableMouseCapture)?;
-        w.queue(cursor::Show)?;
-        w.queue(LeaveAlternateScreen)?;
-    }
-    w.flush()?;
+    let mut app_state = AppState::new(&mut w, headless)?;
+    let result = tui::app::run(&mut w, &mut app_state, settings, &args, &context);
+    app_state.restore_terminal(&mut w)?;
     result
 }

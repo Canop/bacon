@@ -20,6 +20,9 @@ use {
 ///
 /// Leaf values are options (and not Default) so that they don't
 /// override previously set values when applied to settings.
+///
+/// A new setting should go in `Job`, so that it can be set either globally
+/// or per job, unless it can't make sense for it to vary between jobs.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct Config {
     /// Extra arguments appended when a job runs a cargo alias.

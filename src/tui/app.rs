@@ -14,16 +14,11 @@ use {
             Receiver,
             select,
         },
-        crossterm::event::Event,
-    },
-};
-
-#[cfg(windows)]
-use {
-    crokey::key,
-    termimad::crossterm::event::{
-        MouseEvent,
-        MouseEventKind,
+        crossterm::event::{
+            Event,
+            MouseEvent,
+            MouseEventKind,
+        },
     },
 };
 
@@ -43,15 +38,12 @@ impl From<JobRef> for DoAfterMission {
 /// Run the application until the user quits
 pub fn run(
     w: &mut W,
+    app_state: &mut AppState,
     mut settings: Settings,
     args: &Args,
     context: &Context,
-    headless: bool,
 ) -> Result<()> {
-    let mut app_state = AppState {
-        headless,
-        ..Default::default()
-    };
+    let headless = app_state.headless();
     let event_source = if headless {
         // in headless mode, in some contexts, ctrl-c might not be enough to kill
         // bacon so we add this handler
@@ -99,7 +91,7 @@ pub fn run(
         let mission = context.mission(concrete_job_ref, &job, &settings)?;
         let do_after = app::run_mission(
             w,
-            &mut app_state,
+            app_state,
             mission,
             event_source.as_ref(),
             &action_rx,
@@ -207,7 +199,8 @@ fn run_mission(
     action_rx: &Receiver<Action>,
     message: Option<Message>,
 ) -> Result<DoAfterMission> {
-    let headless = app_state.headless;
+    let headless = app_state.headless();
+    app_state.set_mouse_capture(w, mission.job.capture_mouse())?;
     let keybindings = mission.settings.keybindings.clone();
     let grace_period = mission.job.grace_period();
 
@@ -320,14 +313,12 @@ fn run_mission(
                             actions.push(action.clone());
                         }
                     }
-                    #[cfg(windows)]
                     Event::Mouse(MouseEvent { kind: MouseEventKind::ScrollDown, .. }) => {
                         let action = keybindings.get(key!(down));
                         if let Some(action) = action {
                             actions.push(action.clone());
                         }
                     }
-                    #[cfg(windows)]
                     Event::Mouse(MouseEvent { kind: MouseEventKind::ScrollUp, .. }) => {
                         let action = keybindings.get(key!(up));
                         if let Some(action) = action {

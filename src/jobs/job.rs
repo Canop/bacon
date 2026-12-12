@@ -35,6 +35,13 @@ pub struct Job {
     /// the new one as soon as it starts.
     pub background: Option<bool>,
 
+    /// Whether to capture the mouse, for wheel scrolling in terminals
+    /// which don't translate it into arrow keys (eg tmux).
+    ///
+    /// This is false by default, as the capture prevents selecting
+    /// text with the mouse.
+    pub capture_mouse: Option<bool>,
+
     /// The tokens making the command to execute (first one
     /// is the executable).
     #[serde(default)]
@@ -179,6 +186,9 @@ impl Job {
     pub fn background(&self) -> bool {
         self.background.unwrap_or(true)
     }
+    pub fn capture_mouse(&self) -> bool {
+        self.capture_mouse.unwrap_or(false)
+    }
     pub fn default_watch(&self) -> bool {
         self.default_watch.unwrap_or(true)
     }
@@ -229,6 +239,9 @@ impl Job {
         }
         if let Some(b) = job.background {
             self.background = Some(b);
+        }
+        if let Some(b) = job.capture_mouse {
+            self.capture_mouse = Some(b);
         }
         if !job.command.is_empty() {
             self.command.clone_from(&job.command);
@@ -308,6 +321,7 @@ fn test_job_apply() {
         analyzer: Some(AnalyzerRef::Nextest),
         apply_gitignore: Some(false),
         background: Some(false),
+        capture_mouse: Some(true),
         command: vec!["cargo".to_string(), "test".to_string()],
         default_watch: Some(false),
         env: vec![("RUST_LOG".to_string(), "debug".to_string())]

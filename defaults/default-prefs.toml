@@ -41,6 +41,13 @@
 # help_line = false
 
 
+# Uncomment to have bacon capture the mouse, for wheel scrolling
+# in terminals which don't translate it into arrow keys (eg tmux).
+# This prevents selecting text with the mouse.
+#
+# capture_mouse = true
+
+
 # Uncomment and change the value (true/false) to
 # set whether to display the count of changes since last job start
 #
