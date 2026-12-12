@@ -1,4 +1,5 @@
-### next
+<a name="v3.27.0"></a>
+### v3.27.0 - 2026/12/12
 - GitHub releases come with one archive per target, and checksums
 - quiet exit instead of a panic when stdout is closed, eg `bacon --help | head -1`
 - the mouse isn't captured anymore on Windows, allowing text selection; set `capture_mouse = true`, globally or per job, for wheel scrolling in terminals which don't translate it (eg tmux) - Fix #174 - Fix #191
