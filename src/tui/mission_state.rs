@@ -13,6 +13,7 @@ use {
         MadSkin,
         crossterm::{
             cursor,
+            event::MouseEvent,
             queue,
             style::{
                 Attribute,
@@ -418,6 +419,21 @@ impl<'a, 'm> MissionState<'a, 'm> {
             return Some(Action::NoOp);
         }
         None
+    }
+    /// Handle a mouse event, return an action (may be noop) if the event was
+    /// consumed: an open menu consumes all mouse events
+    pub fn on_mouse_event(
+        &mut self,
+        mouse_event: MouseEvent,
+    ) -> Option<Action> {
+        let Dialog::Menu(menu) = &mut self.dialog else {
+            return None;
+        };
+        let Some(action) = menu.state.on_mouse_event(mouse_event) else {
+            return Some(Action::NoOp);
+        };
+        self.close_menu();
+        Some(action)
     }
     pub fn update_search(&mut self) {
         if self.search.is_up_to_date() {

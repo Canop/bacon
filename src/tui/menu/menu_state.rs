@@ -126,25 +126,20 @@ impl<I: Md + Clone> MenuState<I> {
         }
         None
     }
-    /// handle a mouse event, returning the triggered action if any (on
-    /// double click only)
+    /// Handle a mouse event: a click selects an item, or triggers it
+    /// if it's already selected
     pub fn on_mouse_event(
         &mut self,
         mouse_event: MouseEvent,
-        double_click: bool,
     ) -> Option<I> {
-        let is_click = matches!(
-            mouse_event.kind,
-            MouseEventKind::Down(MouseButton::Left) | MouseEventKind::Up(MouseButton::Left),
-        );
-        if is_click {
-            if let Some(selection) = self.item_idx_at(mouse_event.column, mouse_event.row) {
-                self.selection = selection;
-                if double_click {
-                    return Some(self.items[self.selection].action.clone());
-                }
-            }
+        if mouse_event.kind != MouseEventKind::Up(MouseButton::Left) {
+            return None;
         }
+        let idx = self.item_idx_at(mouse_event.column, mouse_event.row)?;
+        if idx == self.selection {
+            return Some(self.items[idx].action.clone());
+        }
+        self.selection = idx;
         None
     }
 }

@@ -16,7 +16,6 @@ use {
         },
         crossterm::event::{
             Event,
-            MouseEvent,
             MouseEventKind,
         },
     },
@@ -313,16 +312,18 @@ fn run_mission(
                             actions.push(action.clone());
                         }
                     }
-                    Event::Mouse(MouseEvent { kind: MouseEventKind::ScrollDown, .. }) => {
-                        let action = keybindings.get(key!(down));
-                        if let Some(action) = action {
-                            actions.push(action.clone());
-                        }
-                    }
-                    Event::Mouse(MouseEvent { kind: MouseEventKind::ScrollUp, .. }) => {
-                        let action = keybindings.get(key!(up));
-                        if let Some(action) = action {
-                            actions.push(action.clone());
+                    Event::Mouse(mouse_event) => {
+                        if let Some(action) = mission_state.on_mouse_event(mouse_event) {
+                            actions.push(action);
+                        } else {
+                            let key = match mouse_event.kind {
+                                MouseEventKind::ScrollDown => Some(key!(down)),
+                                MouseEventKind::ScrollUp => Some(key!(up)),
+                                _ => None,
+                            };
+                            if let Some(action) = key.and_then(|key| keybindings.get(key)) {
+                                actions.push(action.clone());
+                            }
                         }
                     }
                     _ => {}
