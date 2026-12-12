@@ -229,6 +229,26 @@ Notes:
 * this configuration is simply added to the other ones and it may refer to them
 * if you add a job this way and want it executed, either define it as `default_job` in the same inline TOML or use the `--job`/`-j` argument as in the example above
 
+## Watch multiple paths from the command line
+
+The `--watch` flag overrides the job's watch paths with a single path. To
+supply multiple paths without creating a `bacon.toml`, put a `watch` list in
+an inline job instead:
+
+```bash
+bacon -j watch-two --config-toml '
+[jobs.watch-two]
+command = ["cargo", "check"]
+watch = ["src", "tests"]
+default_watch = false
+'
+```
+
+Run this from a Cargo package with both directories. Set `default_watch`
+to `false` to leave out bacon's default watch paths (such as `Cargo.toml`).
+Omit it to watch the listed paths **in addition to** the defaults.
+Do not pass `--watch` in this invocation; it would override the list.
+
 # Run headless
 
 Sometimes, you may want to run bacon without a TUI, for example in a container, or when you run bacon to run an application on change and you want to keep all outputs.
