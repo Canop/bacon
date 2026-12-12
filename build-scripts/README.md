@@ -56,6 +56,8 @@ server (`BACON_STAGE_HOST`, see below).
    It then creates and pushes the `v<version>` tag on HEAD (retrying when GitHub
    fails transiently), runs `github-release.sh`, and runs `website/deploy.sh`,
    last, so the site never describes a version whose binaries aren't online yet.
+   The site includes the JSON schema of the configuration (`.bacon.schema.json`),
+   generated from the sources of the released commit.
 
    `github-release.sh` creates the GitHub release from that tag as a **draft**,
    with the files of `dist/` and the version's `CHANGELOG.md` section as notes;
