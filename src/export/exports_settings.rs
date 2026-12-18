@@ -30,26 +30,24 @@ impl ExportsSettings {
     ) {
         for (name, export) in &self.exports {
             if export.auto {
-                info!("doing auto export {name:?}");
-                if let Err(e) = export.do_export(name, state) {
-                    error!("error while exporting {name:?}: {e:?}");
+                match export.do_export(name, state) {
+                    Ok(outcome) => info!("auto export {name:?}: {outcome:?}"),
+                    Err(e) => error!("error while exporting {name:?}: {e:?}"),
                 }
             }
         }
     }
 
+    /// Do the export with this name
     pub fn do_named_export(
         &self,
         requested_name: &str,
         state: &MissionState<'_, '_>,
-    ) {
-        if let Some(export) = self.exports.get(requested_name) {
-            if let Err(e) = export.do_export(requested_name, state) {
-                error!("error while exporting {requested_name:?}: {e:?}");
-            }
-        } else {
-            warn!("no export named {requested_name:?}");
-        }
+    ) -> anyhow::Result<ExportOutcome> {
+        let Some(export) = self.exports.get(requested_name) else {
+            anyhow::bail!("no export named {requested_name:?}");
+        };
+        export.do_export(requested_name, state)
     }
 
     /// We apply different parts of the config, matching

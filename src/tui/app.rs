@@ -387,14 +387,25 @@ fn run_mission(
                 }
                 Action::Export(export_name) => {
                     let export_name = export_name.clone();
-                    mission_state
+                    let result = mission_state
                         .mission
                         .settings
                         .exports
                         .do_named_export(&export_name, &mission_state);
-                    mission_state
-                        .messages
-                        .push(Message::short(format!("Export *{export_name}* done")));
+                    let message = match result {
+                        Ok(ExportOutcome::Written(path)) => {
+                            format!("Export *{export_name}* written to `{}`", path.display())
+                        }
+                        Ok(ExportOutcome::NoReport) => "No report to export yet".to_string(),
+                        Ok(ExportOutcome::NotBuiltByAnalyzer) => {
+                            format!("The analyzer of this job doesn't build export *{export_name}*")
+                        }
+                        Err(e) => {
+                            error!("error while exporting {export_name:?}: {e:?}");
+                            format!("Export *{export_name}* failed: {e}")
+                        }
+                    };
+                    mission_state.messages.push(Message::short(message));
                 }
                 Action::FocusFile(focus_file_command) => {
                     mission_state.focus_file(&focus_file_command);

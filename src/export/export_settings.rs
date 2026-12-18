@@ -1,5 +1,6 @@
 use {
     crate::*,
+    anyhow::bail,
     std::{
         fs::File,
         path::PathBuf,
@@ -19,27 +20,24 @@ impl ExportSettings {
         &self,
         name: &str,
         state: &MissionState<'_, '_>,
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<ExportOutcome> {
         let path = if self.path.is_relative() {
             state.mission.package_directory.join(&self.path)
         } else {
             self.path.clone()
         };
-        info!("exporting to {path:?}");
         let Some(report) = state.cmd_result.report() else {
-            info!("No report to export");
-            return Ok(());
+            return Ok(ExportOutcome::NoReport);
         };
         match self.exporter {
             Exporter::Analyzer => {
-                if let Some(export) = report.analyzer_exports.get(name) {
-                    std::fs::write(&path, export)?;
-                } else {
-                    info!("Analyzer didn't build export {name:?}");
-                }
+                let Some(export) = report.analyzer_exports.get(name) else {
+                    return Ok(ExportOutcome::NotBuiltByAnalyzer);
+                };
+                std::fs::write(&path, export)?;
             }
             Exporter::Analysis => {
-                error!("Analysis export not currently implemented");
+                bail!("Analysis export not currently implemented");
             }
             Exporter::JsonReport => {
                 let json = serde_json::to_string_pretty(&report)?;
@@ -50,6 +48,6 @@ impl ExportSettings {
                 report.write_locations(&mut file, &state.mission, &self.line_format)?;
             }
         }
-        Ok(())
+        Ok(ExportOutcome::Written(self.path.clone()))
     }
 }
