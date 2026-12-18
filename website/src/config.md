@@ -106,7 +106,7 @@ ignore | list of glob patterns for files to ignore. Patterns starting with `!` a
 ignored_lines | regular expressions for lines to ignore |
 kill | a command replacing the default job interruption (platform dependent, `SIGKILL` on unix). For example `kill = ["kill", "-s", "INT"]` |
 need_stdout | capture stdout too (stderr is always captured) | `false`
-on_change_strategy | `wait_then_restart` or `kill_then_restart` |
+on_change_strategy | `wait_then_restart` or `kill_then_restart` | `wait_then_restart`
 on_failure | the action to run when it's not a success |
 on_success | the action to run when there's no error, warning or test failures |
 reverse | reverse mode: focus at the bottom, items in reverse order, status bar on top | `false`
@@ -230,6 +230,7 @@ scroll-lines(-1) | <kbd>↑</kbd> | move one line up
 scroll-lines(1) | <kbd>↓</kbd> | move one line down
 scroll-pages(-1) | <kbd>PageUp</kbd> | move one page up
 scroll-pages(1) | <kbd>PageDown</kbd> | move one page down
+scroll-pages(.8) | <kbd>Space</kbd> | move most of a page down
 scroll-to-bottom | <kbd>End</kbd> | scroll to bottom
 scroll-to-top | <kbd>Home</kbd> | scroll to top
 show-item(n) | | scroll to display the diagnostic item with index n at the top
@@ -385,7 +386,7 @@ Setting `listen = true` in the configuration makes bacon listen for commands on 
 
 Any action that can be bound to a key can also be sent on this socket, in text, one action per line.
 
-You can use standard unix programs. For example run `socat - UNIX-CONNECT:bacon.socket` then issue actions ending in new lines.
+You can use standard unix programs. For example run `socat - UNIX-CONNECT:.bacon.socket` then issue actions ending in new lines.
 
 Bacon can also be used to send those actions, eg `bacon --send 'scroll-lines(-2)'`.
 

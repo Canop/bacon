@@ -187,7 +187,7 @@ This can be used to add shortcuts controlling bacon in your favourite code edito
 For example to launch clippy from vim on hitting <kbd>space</kbd><kbd>b</kbd><kbd>c</kbd>:
 
 ```vim
-nnoremap <Leader>bc :execute ":%!bacon --send 'job:clippy'"<CR>`
+nnoremap <Leader>bc :execute ":%!bacon --send 'job:clippy'"<CR>
 ```
 
 # Specific Rust toolchain

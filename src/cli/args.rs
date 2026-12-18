@@ -168,9 +168,9 @@ pub struct Args {
 
 impl Args {
     /// positional arguments in bacon command are a convenience
-    /// allowing to skip writing `-j`, `-p`, or both.
+    /// allowing to skip writing `-j`, `--project`, or both.
     /// To be used, they must be copied to the `job` or
-    /// `path` values.
+    /// `project` values.
     pub fn fix(&mut self) -> Result<()> {
         let mut args = self.args.drain(..);
         match (

@@ -39,10 +39,10 @@ impl Settings {
     /// * the file whose path is in environment variable `BACON_PREFS`
     /// * the workspace.metadata.bacon config in the workspace level `Cargo.toml` file
     /// * the workspace level `bacon.toml` file in workspace-root/bacon.toml
-    /// * the workspace level `bacon.toml` file in workspace-root/.config/.bacon.toml
+    /// * the workspace level `bacon.toml` file in workspace-root/.config/bacon.toml
     /// * the package.metadata.bacon config in the package level `Cargo.toml` file
-    /// * the package level `bacon.toml` file in package-root/.bacon.toml
-    /// * the package level `bacon.toml` file in package-root/.config/.bacon.toml
+    /// * the package level `bacon.toml` file in package-root/bacon.toml
+    /// * the package level `bacon.toml` file in package-root/.config/bacon.toml
     /// * the file whose path is in environment variable `BACON_CONFIG`
     /// * the content of the `--config-toml` argument
     /// * args given as arguments, coming from the cli call

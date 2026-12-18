@@ -41,7 +41,7 @@ your global `bacon/prefs.toml`:
 [exports.locations]
 auto = true
 path = ".bacon-locations"
-line_format = "{kind}@{job}[{item_idx}] {path}:{line}:{column} {message}"
+line_format = "{kind}@{job}[{item-idx}] {path}:{line}:{column} {message}"
 ```
 
 In order for emacs-bacon to send commands to bacon, you should also ask it to listen, with

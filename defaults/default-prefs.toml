@@ -4,7 +4,7 @@
 # More info at https://github.com/Canop/bacon
 
 # Uncomment to have bacon listen for commands on
-# a 'bacon.socket' unix socket (on unix)
+# a '.bacon.socket' unix socket (on unix)
 # listen = true
 
 # Uncomment and change the value (true/false) to
@@ -65,7 +65,7 @@
 # Exporting "locations" (by setting its 'auto' to true) lets you use
 # them in an external tool, for example as a list of jump locations
 # in an IDE or in a language server.
-# (See https://dystroy.org/bacon/config/#export-locations),
+# (See https://dystroy.org/bacon/config/#locations-export),
 #
 # Possible line_format parts:
 #  - kind: warning|error|test
@@ -132,5 +132,5 @@ base_volume = "100%" # global volume multiplier
 # d = "job:doc-open"
 # t = "job:test"
 # r = "job:run"
-# ctrl-e = "export:analysis"
+# ctrl-e = "export:locations"
 # x = "clear-output"
