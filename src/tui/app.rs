@@ -507,7 +507,7 @@ fn run_mission(
                     rerun = true;
                 }
                 Action::ToggleCaptureMouse => {
-                    let app_state = &mut mission_state.app_state;
+                    let app_state = &mut *mission_state.app_state;
                     app_state.set_mouse_capture(w, !app_state.mouse_captured())?;
                     let message = if app_state.mouse_captured() {
                         "Mouse captured"
