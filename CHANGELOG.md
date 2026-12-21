@@ -1,5 +1,6 @@
 ### next
 - a test binary killed by a signal (eg abort, stack overflow) is reported as an error, even when there are warnings
+- the test overflowing its stack is named again with recent Rust versions
 
 <a name="v3.27.0"></a>
 ### v3.27.0 - 2026/12/12

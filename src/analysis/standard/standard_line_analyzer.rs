@@ -235,10 +235,23 @@ fn as_test_stdout_title(s: &str) -> Option<&str> {
     regex_captures!(r#"^---- (.+) stdout ----$"#, s).map(|(_, key)| key)
 }
 
-/// Returns Some(key) when the line is like this:
-/// thread 'key' has overflowed its stack
+/// Returns Some(key) when the line is like either
+/// - `thread 'key' has overflowed its stack`
+/// - `thread 'key' (12345) has overflowed its stack`
 fn as_stack_overflow_message(s: &str) -> Option<&str> {
-    regex_captures!("^thread '(.+)' has overflowed its stack$", s).map(|(_, key)| key)
+    regex_captures!(r"^thread '(.+)'(?: \(\d+\))? has overflowed its stack$", s).map(|(_, key)| key)
+}
+
+#[test]
+fn test_as_stack_overflow_message() {
+    assert_eq!(
+        as_stack_overflow_message("thread 'tests::overflow' has overflowed its stack"),
+        Some("tests::overflow"),
+    );
+    assert_eq!(
+        as_stack_overflow_message("thread 'tests::overflow' (31634055) has overflowed its stack"),
+        Some("tests::overflow"),
+    );
 }
 
 #[cfg(test)]
