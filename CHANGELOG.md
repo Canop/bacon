@@ -1,3 +1,6 @@
+### next
+- a test binary killed by a signal (eg abort, stack overflow) is reported as an error, even when there are warnings
+
 <a name="v3.27.0"></a>
 ### v3.27.0 - 2026/12/12
 - GitHub releases come with one archive per target, and checksums
