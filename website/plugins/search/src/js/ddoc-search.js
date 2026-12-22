@@ -73,6 +73,18 @@ async function add_menu_docs(css_selector) {
     }
 }
 
+// Return the part of the text to display, starting a little before the first match
+function extract_around(text, regex) {
+    text = text.trim().replace(/\s+/g, ' ');
+    let m = regex.exec(text);
+    let start = m ? Math.max(0, m.index - 30) : 0;
+    if (start > 0) {
+        let space = text.indexOf(' ', start);
+        start = space < 0 ? m.index : Math.min(space + 1, m.index);
+    }
+    return (start > 0 ? '…' : '') + text.substring(start, start + 400);
+}
+
 // Return [{doc_idx, score, page, section, href, tag, extract}] of matching docs
 function search_docs({pattern}) {
     let regex = pattern_regex(pattern, 'i');
@@ -118,15 +130,16 @@ function search_docs({pattern}) {
                         score,
                     };
                     title_added = true;
-                    if (!is_title && element.tagName !== 'TABLE') {
-                        // the extract starts a little before the first match
-                        let text = element.textContent.trim().replace(/\s+/g, ' ');
-                        let m = regex.exec(text);
-                        let start = m ? Math.max(0, m.index - 30) : 0;
-                        if (start > 0) {
-                            start = Math.min(text.indexOf(' ', start) + 1 || m.index, m.index);
+                    if (!is_title) {
+                        let text = element.textContent;
+                        if (element.tagName === 'TABLE') {
+                            let row = [...element.querySelectorAll('tr')]
+                                .find(tr => regex.test(tr.textContent));
+                            if (row) {
+                                text = [...row.cells].map(c => c.textContent.trim()).join(' | ');
+                            }
                         }
-                        match.extract = (start > 0 ? '…' : '') + text.substring(start, start + 400);
+                        match.extract = extract_around(text, regex);
                     }
                     matches.push(match);
                 }
