@@ -24,16 +24,14 @@ impl CommandResult {
         output: CommandOutput,
         exit_status: ExitStatus,
         mut report: Report,
+        allow_non_zero_exit_code: bool,
     ) -> Result<Self> {
         let error_code = exit_status.code().filter(|&c| c != 0);
         debug!("report stats: {:?}", report.stats);
         if let Some(error_code) = error_code {
             let stats = &report.stats;
-            if stats.errors + stats.test_fails + stats.warnings == 0 {
-                // Report shows no error while the command exe reported
-                // an error, so the report can't be trusted.
-                // Note that some tools return an error on warnings (eg
-                // miri), some don't.
+            if !allow_non_zero_exit_code && stats.errors + stats.test_fails == 0 {
+                // The report doesn't explain the error code, so it can't be trusted
                 let suggest_backtrace = report.suggest_backtrace;
                 return Ok(Self::Failure(Failure {
                     error_code,

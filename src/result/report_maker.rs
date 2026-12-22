@@ -9,6 +9,7 @@ use {
 pub struct ReportMaker {
     ignored_lines_patterns: Option<Vec<LinePattern>>,
     analyzer: Box<dyn Analyzer>,
+    allow_non_zero_exit_code: bool,
 }
 
 impl ReportMaker {
@@ -19,6 +20,7 @@ impl ReportMaker {
         Self {
             ignored_lines_patterns,
             analyzer,
+            allow_non_zero_exit_code: mission.job.allow_non_zero_exit_code(),
         }
     }
 
@@ -54,7 +56,8 @@ impl ReportMaker {
         exit_status: ExitStatus,
     ) -> Result<CommandResult> {
         let report = self.analyzer.build_report()?;
-        let result = CommandResult::build(output, exit_status, report)?;
+        let result =
+            CommandResult::build(output, exit_status, report, self.allow_non_zero_exit_code)?;
         Ok(result)
     }
 }

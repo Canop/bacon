@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Config",
-  "description": "A configuration item which may be stored in various places, eg as `bacon.toml`\nalong a `Cargo.toml` file or as `prefs.toml` in the xdg config directory.\n\nLeaf values are options (and not Default) so that they don't\noverride previously set values when applied to settings.",
+  "description": "A configuration item which may be stored in various places, eg as `bacon.toml`\nalong a `Cargo.toml` file or as `prefs.toml` in the xdg config directory.\n\nLeaf values are options (and not Default) so that they don't\noverride previously set values when applied to settings.\n\nA new setting should go in `Job`, so that it can be set either globally\nor per job, unless it can't make sense for it to vary between jobs.",
   "type": "object",
   "properties": {
     "additional_alias_args": {
@@ -16,6 +16,13 @@
     },
     "allow_failures": {
       "description": "Whether to consider that we can have a success\nwhen we have test failures",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "allow_non_zero_exit_code": {
+      "description": "Whether to consider that we can have a success when the\ncommand exits with a non zero code which isn't explained by\nerrors or test failures (eg `eslint --max-warnings 0`).\nWhen false, such a code makes the job fail and the raw output\nis displayed.",
       "type": [
         "boolean",
         "null"
@@ -48,6 +55,13 @@
     },
     "background": {
       "description": "Whether to wait for the computation to finish before\nto display it on screen\n\nThis is true by default. Set it to false if you want\nthe previous computation result to be replaced with\nthe new one as soon as it starts.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "capture_mouse": {
+      "description": "Whether to capture the mouse, for wheel scrolling in terminals\nwhich don't translate it into arrow keys (eg tmux).\n\nThis is false by default, as the capture prevents selecting\ntext with the mouse.",
       "type": [
         "boolean",
         "null"
@@ -122,6 +136,17 @@
       "type": [
         "boolean",
         "null"
+      ]
+    },
+    "file_watch_strategy": {
+      "description": "How the watched files (not the directories) are given to the\nfile system notifier, the default depending on the platform.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FileWatchStrategy"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "grace_period": {
@@ -233,7 +258,7 @@
       "default": null
     },
     "reverse": {
-      "description": "Whether to display the mission output in reverse order.",
+      "description": "Whether to start in reverse mode: focus at the bottom,\nitems in reverse order, status bar on top",
       "type": [
         "boolean",
         "null"
@@ -273,7 +298,7 @@
       "$ref": "#/$defs/SoundLibrary"
     },
     "summary": {
-      "description": "Whether to show diagnostics summarized instead of full",
+      "description": "Whether to start in summary mode",
       "type": [
         "boolean",
         "null"
@@ -305,7 +330,7 @@
       ]
     },
     "wrap": {
-      "description": "Whether to wrap long lines",
+      "description": "Whether to start with long lines wrapped",
       "type": [
         "boolean",
         "null"
@@ -787,12 +812,39 @@
         }
       ]
     },
+    "FileWatchStrategy": {
+      "description": "How a file to watch (as opposed to a directory, which is always\nwatched recursively) is given to notify.\n\nThe default depends on the platform.",
+      "oneOf": [
+        {
+          "description": "Watch the directory containing the file, and filter out the\nevents regarding its other entries. Needed when the backend\nbinds a watch to an inode: the watch would be lost as soon as\nan editor saves by replacing the file instead of writing in place.",
+          "type": "string",
+          "const": "parent_dir"
+        },
+        {
+          "description": "Watch the file itself, the backend following the path.",
+          "type": "string",
+          "const": "file"
+        },
+        {
+          "description": "Watch the file by polling it, which follows the path. For a\nbackend binding a watch to an inode and unable to tell which\nentry of a directory changed (kqueue).",
+          "type": "string",
+          "const": "file_poll"
+        }
+      ]
+    },
     "Job": {
       "description": "One of the possible jobs that bacon can run",
       "type": "object",
       "properties": {
         "allow_failures": {
           "description": "Whether to consider that we can have a success\nwhen we have test failures",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "allow_non_zero_exit_code": {
+          "description": "Whether to consider that we can have a success when the\ncommand exits with a non zero code which isn't explained by\nerrors or test failures (eg `eslint --max-warnings 0`).\nWhen false, such a code makes the job fail and the raw output\nis displayed.",
           "type": [
             "boolean",
             "null"
@@ -825,6 +877,13 @@
         },
         "background": {
           "description": "Whether to wait for the computation to finish before\nto display it on screen\n\nThis is true by default. Set it to false if you want\nthe previous computation result to be replaced with\nthe new one as soon as it starts.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "capture_mouse": {
+          "description": "Whether to capture the mouse, for wheel scrolling in terminals\nwhich don't translate it into arrow keys (eg tmux).\n\nThis is false by default, as the capture prevents selecting\ntext with the mouse.",
           "type": [
             "boolean",
             "null"
@@ -867,10 +926,28 @@
             "null"
           ]
         },
+        "file_watch_strategy": {
+          "description": "How the watched files (not the directories) are given to the\nfile system notifier, the default depending on the platform.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileWatchStrategy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "grace_period": {
           "description": "Minimum delay to wait before restarting the job after a change is detected.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "help_line": {
+          "description": "Whether to display the contextual help line",
+          "type": [
+            "boolean",
             "null"
           ]
         },
@@ -943,6 +1020,13 @@
           ],
           "default": null
         },
+        "reverse": {
+          "description": "Whether to start in reverse mode: focus at the bottom,\nitems in reverse order, status bar on top",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "scroll_anchor": {
           "description": "Where to anchor the scroll when the output changes and the user didn't scroll up manually.\n\nWhen not specified, default will be 'first', as bacon usually displays the most important\nitem on top. Setting it to 'auto' will make bacon use 'first' when the command errored\n(eg compilation errors) and 'last' otherwise, which is useful for commands like `cargo run`\nwhere you want to see the last output when it runs successfully.",
           "type": [
@@ -976,6 +1060,13 @@
           "description": "Sound files, keyed by the name used in the `play-sound` action.\nThey complete and override the sounds embedded in bacon.",
           "$ref": "#/$defs/SoundLibrary"
         },
+        "summary": {
+          "description": "Whether to start in summary mode",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "watch": {
           "description": "A list of directories that will be watched if the job\nis run on a package.\nsrc, examples, tests, and benches are implicitly included\nunless you `set default_watch` to false.",
           "type": [
@@ -990,6 +1081,13 @@
           "description": "An optional working directory for the job command, which\nwould override the package directory.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "wrap": {
+          "description": "Whether to start with long lines wrapped",
+          "type": [
+            "boolean",
             "null"
           ]
         }

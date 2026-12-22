@@ -88,6 +88,7 @@ The job is defined by the following fields:
 field | meaning | default
 :-|:-|:-
 allow_failures | consider the job successful even when there are test failures | `false`
+allow_non_zero_exit_code | consider the job successful even when the command exits with a non zero code not explained by errors or test failures (eg `eslint --max-warnings 0`); when `false`, such a code makes the job fail and the raw output is shown | `false`
 allow_warnings | consider the job successful even when there are warnings | `false`
 analyzer | command output parser, see below | `"standard"`
 apply_gitignore | don't trigger the job when the modified file is excluded by gitignore rules | `true`
