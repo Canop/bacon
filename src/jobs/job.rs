@@ -15,6 +15,13 @@ pub struct Job {
     /// when we have test failures
     pub allow_failures: Option<bool>,
 
+    /// Whether to consider that we can have a success when the
+    /// command exits with a non zero code which isn't explained by
+    /// errors or test failures (eg `eslint --max-warnings 0`).
+    /// When false, such a code makes the job fail and the raw output
+    /// is displayed.
+    pub allow_non_zero_exit_code: Option<bool>,
+
     /// Whether to consider that we can have a success
     /// when we have warnings. This is especially useful
     /// for "cargo run" jobs
@@ -193,6 +200,9 @@ impl Job {
     pub fn allow_failures(&self) -> bool {
         self.allow_failures.unwrap_or(false)
     }
+    pub fn allow_non_zero_exit_code(&self) -> bool {
+        self.allow_non_zero_exit_code.unwrap_or(false)
+    }
     pub fn allow_warnings(&self) -> bool {
         self.allow_warnings.unwrap_or(false)
     }
@@ -252,6 +262,9 @@ impl Job {
     ) {
         if let Some(b) = job.allow_failures {
             self.allow_failures = Some(b);
+        }
+        if let Some(b) = job.allow_non_zero_exit_code {
+            self.allow_non_zero_exit_code = Some(b);
         }
         if let Some(b) = job.allow_warnings {
             self.allow_warnings = Some(b);
@@ -354,6 +367,7 @@ fn test_job_apply() {
     let mut base_job = Job::default();
     let job_to_apply = Job {
         allow_failures: Some(true),
+        allow_non_zero_exit_code: Some(true),
         allow_warnings: Some(false),
         analyzer: Some(AnalyzerRef::Nextest),
         apply_gitignore: Some(false),
