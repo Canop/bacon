@@ -1,6 +1,7 @@
 mod command_output;
 mod command_result;
 mod failure;
+mod failure_scope;
 mod filter;
 mod items;
 mod line;
@@ -14,6 +15,7 @@ pub use {
     command_output::*,
     command_result::*,
     failure::*,
+    failure_scope::*,
     filter::*,
     items::*,
     line::*,

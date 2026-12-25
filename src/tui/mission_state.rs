@@ -527,7 +527,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
             return None;
         }
         self.cmd_result.report().map(|report| Scope {
-            tests: report.failure_keys.clone(),
+            tests: report.failure_keys(),
         })
     }
     pub fn toggle_raw_output(&mut self) {

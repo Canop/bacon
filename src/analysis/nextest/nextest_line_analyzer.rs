@@ -376,7 +376,7 @@ fn test_killed_tests_report() {
     assert_eq!(report.stats.warnings, 1);
     assert_eq!(report.stats.errors, 0);
     assert_eq!(report.stats.test_fails, 2);
-    let mut failure_keys = report.failure_keys.clone();
+    let mut failure_keys = report.failure_keys();
     failure_keys.sort();
     assert_eq!(failure_keys, vec!["crash", "overflow"]);
     assert!(

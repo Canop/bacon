@@ -9,18 +9,47 @@ const CSI_ERROR_BODY: &str = CSI_BOLD;
 const CSI_ERROR_BODY: &str = CSI_BOLD_WHITE;
 
 #[derive(Debug, Default)]
-pub struct StandardLineAnalyzer;
+pub struct StandardLineAnalyzer {
+    /// whether cargo reported the failure of the current test binary
+    target_failed: bool,
+    /// whether the test which crashed the current test binary is known
+    crashed_test_named: bool,
+}
 
 impl LineAnalyzer for StandardLineAnalyzer {
     fn analyze_line(
         &mut self,
         cmd_line: &CommandOutputLine,
     ) -> LineAnalysis {
-        analyze_line(cmd_line)
+        analyze_line(self, cmd_line)
     }
 }
 
-fn analyze_line(cmd_line: &CommandOutputLine) -> LineAnalysis {
+impl StandardLineAnalyzer {
+    /// Return the target selector when the body of the "error" line is like
+    /// ": test failed, to rerun pass `--lib`"
+    fn on_cargo_test_sum(
+        &mut self,
+        body: &str,
+    ) -> Option<String> {
+        let (_, target) = regex_captures!(
+            r"^: (?:doc)?test failed, to rerun pass [`']([^`']+)[`']",
+            body
+        )?;
+        self.target_failed = true;
+        Some(target.to_string())
+    }
+    /// Tell whether the line explaining how cargo's test binary ended
+    /// is the only information about its failure
+    fn on_process_end(&mut self) -> bool {
+        std::mem::take(&mut self.target_failed) && !self.crashed_test_named
+    }
+}
+
+fn analyze_line(
+    analyzer: &mut StandardLineAnalyzer,
+    cmd_line: &CommandOutputLine,
+) -> LineAnalysis {
     let content = &cmd_line.content;
     let mut key = None;
     let line_type = if cmd_line.content.is_blank() {
@@ -33,14 +62,25 @@ fn analyze_line(cmd_line: &CommandOutputLine) -> LineAnalysis {
             key = Some(k.to_string());
             LineType::Title(Kind::TestOutput)
         } else if let Some(k) = as_stack_overflow_message(content) {
+            analyzer.crashed_test_named = true;
             key = Some(k.to_string());
             LineType::Title(Kind::TestFail)
         } else if cmd_line.origin == CommandStream::StdErr
             && regex_is_match!(r"^\s+process didn't exit successfully: ", content)
         {
-            // cargo's explanation when a test binary is killed (eg abort, stack overflow)
+            // cargo's explanation when a binary is killed (eg abort, stack overflow)
             // or exits with an unexpected code
-            LineType::Title(Kind::Error)
+            if analyzer.on_process_end() {
+                LineType::Title(Kind::TestFail)
+            } else {
+                LineType::Normal
+            }
+        } else if let Some(body) = content
+            .strip_prefix("error")
+            .filter(|body| cmd_line.origin == CommandStream::StdErr && is_cargo_test_sum(body))
+        {
+            key = analyzer.on_cargo_test_sum(body);
+            LineType::Title(Kind::Sum)
         } else if cmd_line.origin == CommandStream::StdErr
             && regex_is_match!("^error: ", content)
             && !regex_is_match!("^error: aborting due to", content)
@@ -91,6 +131,12 @@ fn analyze_line(cmd_line: &CommandOutputLine) -> LineAnalysis {
                     {
                         LineType::Title(Kind::Sum)
                     }
+                    (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", "", body_raw)
+                        if is_cargo_test_sum(body_raw) =>
+                    {
+                        key = analyzer.on_cargo_test_sum(body_raw);
+                        LineType::Title(Kind::Sum)
+                    }
                     (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, title_raw, CSI_ERROR_BODY, _)
                         if title_raw.starts_with("error") =>
                     {
@@ -109,6 +155,8 @@ fn analyze_line(cmd_line: &CommandOutputLine) -> LineAnalysis {
                             && matches!(title_raw.trim_start(), "Running" | "Doc-tests") =>
                     {
                         // cargo starting the next test binary
+                        analyzer.target_failed = false;
+                        analyzer.crashed_test_named = false;
                         LineType::SectionEnd
                     }
                     ("", title_raw, CSI_BOLD_BLUE | CSI_BOLD_4BIT_BLUE, "--> ")
@@ -169,6 +217,16 @@ fn determine_warning_type(
     } else {
         LineType::Title(Kind::Warning)
     }
+}
+
+/// check if the string, following an "error" title, is the end of a
+/// failed cargo test, like ": test failed, to rerun pass `--lib`"
+/// or ": 2 targets failed:"
+fn is_cargo_test_sum(s: &str) -> bool {
+    regex_is_match!(
+        r"^: (?:(?:doc)?test failed, to rerun|\d+ targets? failed:)",
+        s
+    )
 }
 
 fn is_spaces(s: &str) -> bool {
@@ -263,7 +321,7 @@ fn report_of(output: &[(CommandStream, &str)]) -> Report {
             origin: *origin,
         })
         .collect();
-    super::build_report(&lines, StandardLineAnalyzer)
+    super::build_report(&lines, StandardLineAnalyzer::default())
 }
 
 #[test]
@@ -289,7 +347,8 @@ fn test_crashed_test_binary_with_warning() {
             "\u{1b}[1m\u{1b}[92m     Running\u{1b}[0m unittests src/main.rs (target/debug/deps/r477-345988a61218a244)",
         ),
         (StdOut, ""),
-        (StdOut, "running 1 test"),
+        (StdOut, "running 2 tests"),
+        (StdOut, "test ok ... ok"),
         (
             StdErr,
             "\u{1b}[1m\u{1b}[91merror\u{1b}[0m: test failed, to rerun pass `--bin r477`",
@@ -319,19 +378,85 @@ fn test_crashed_test_binary_with_warning() {
         (StdErr, "    `--bin r477`"),
     ]);
     assert_eq!(report.stats.warnings, 1);
-    assert_eq!(report.stats.errors, 1);
-    let error_lines: Vec<String> = report
+    assert_eq!(report.stats.errors, 0);
+    assert_eq!(report.stats.test_fails, 1);
+    assert_eq!(
+        report.failures,
+        vec![FailureScope::Target("--bin r477".to_string())]
+    );
+    assert!(!report.can_scope_tests());
+    let fail_lines: Vec<String> = report
         .lines
         .iter()
         .filter(|line| line.item_idx == 1)
         .map(|line| line.content.to_raw())
         .collect();
     assert_eq!(
-        error_lines,
+        fail_lines,
         vec![
-            "  process didn't exit successfully: `target/debug/deps/r477-345988a61218a244` (signal: 6, SIGABRT: process abort signal)"
+            "failed: --bin r477",
+            "  process didn't exit successfully: `target/debug/deps/r477-345988a61218a244` (signal: 6, SIGABRT: process abort signal)",
         ],
     );
+}
+
+#[test]
+fn test_failed_build_script_is_not_a_test_failure() {
+    use CommandStream::*;
+    let report = report_of(&[
+        (
+            StdErr,
+            "\u{1b}[1m\u{1b}[91merror\u{1b}[0m\u{1b}[1m: failed to run custom build command for `r477 v0.1.0 (/r477)`\u{1b}[0m",
+        ),
+        (StdErr, ""),
+        (StdErr, "Caused by:"),
+        (
+            StdErr,
+            "  process didn't exit successfully: `/r477/target/debug/build/r477-0d9c2d1fb2c3a8e6/build-script-build` (exit status: 1)",
+        ),
+    ]);
+    assert_eq!(report.stats.errors, 1);
+    assert_eq!(report.stats.test_fails, 0);
+    assert!(report.failures.is_empty());
+    assert_eq!(report.lines.len(), 4);
+}
+
+#[test]
+fn test_stack_overflow_counted_once() {
+    use CommandStream::*;
+    let report = report_of(&[
+        (StdOut, ""),
+        (StdOut, "running 1 test"),
+        (StdErr, ""),
+        (
+            StdErr,
+            "thread 'overflow' (31634055) has overflowed its stack",
+        ),
+        (StdErr, "fatal runtime error: stack overflow, aborting"),
+        (
+            StdErr,
+            "\u{1b}[1m\u{1b}[91merror\u{1b}[0m: test failed, to rerun pass `--bin issue-bacon-477`",
+        ),
+        (StdErr, ""),
+        (StdErr, "Caused by:"),
+        (
+            StdErr,
+            "  process didn't exit successfully: `target/debug/deps/issue_bacon_477-6e072a260d5b6e05 overflow` (signal: 6, SIGABRT: process abort signal)",
+        ),
+    ]);
+    assert_eq!(report.stats.errors, 0);
+    assert_eq!(report.stats.test_fails, 1);
+    assert_eq!(
+        report.failures,
+        vec![FailureScope::Test("overflow".to_string())]
+    );
+    let lines: Vec<String> = report
+        .lines
+        .iter()
+        .map(|line| line.content.to_raw())
+        .collect();
+    assert_eq!(lines.len(), 2, "unexpected lines: {lines:#?}");
+    assert_eq!(lines[1], "fatal runtime error: stack overflow, aborting");
 }
 
 #[test]

@@ -25,7 +25,7 @@ pub struct Report {
     pub lines: Vec<Line>,
     pub stats: Stats,
     pub suggest_backtrace: bool,
-    pub failure_keys: Vec<String>,
+    pub failures: Vec<FailureScope>,
     /// the exports that the analyzers have done, by name
     pub analyzer_exports: HashMap<String, String>,
     pub has_passed_tests: bool,
@@ -41,7 +41,7 @@ impl Report {
             output: Default::default(),
             lines,
             suggest_backtrace: false,
-            failure_keys: Vec::new(),
+            failures: Vec::new(),
             analyzer_exports: Default::default(),
             has_passed_tests: false,
             stats,
@@ -246,7 +246,20 @@ impl Report {
         debug!("exported locations");
         Ok(())
     }
+    /// the names of the failed tests
+    pub fn failure_keys(&self) -> Vec<String> {
+        self.failures
+            .iter()
+            .filter_map(FailureScope::test_name)
+            .map(String::from)
+            .collect()
+    }
     pub fn can_scope_tests(&self) -> bool {
-        self.has_passed_tests && self.stats.test_fails > 0
+        self.has_passed_tests
+            && self.stats.test_fails > 0
+            && self
+                .failures
+                .iter()
+                .all(|failure| failure.test_name().is_some())
     }
 }
