@@ -21,13 +21,6 @@
         "null"
       ]
     },
-    "allow_non_zero_exit_code": {
-      "description": "Whether to consider that we can have a success when the\ncommand exits with a non zero code which isn't explained by\nerrors or test failures (eg `eslint --max-warnings 0`).\nWhen false, such a code makes the job fail and the raw output\nis displayed.",
-      "type": [
-        "boolean",
-        "null"
-      ]
-    },
     "allow_warnings": {
       "description": "Whether to consider that we can have a success\nwhen we have warnings. This is especially useful\nfor \"cargo run\" jobs",
       "type": [
@@ -838,13 +831,6 @@
       "properties": {
         "allow_failures": {
           "description": "Whether to consider that we can have a success\nwhen we have test failures",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "allow_non_zero_exit_code": {
-          "description": "Whether to consider that we can have a success when the\ncommand exits with a non zero code which isn't explained by\nerrors or test failures (eg `eslint --max-warnings 0`).\nWhen false, such a code makes the job fail and the raw output\nis displayed.",
           "type": [
             "boolean",
             "null"

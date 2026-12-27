@@ -29,8 +29,7 @@ pub fn build_report_from_analysis(lines: impl Iterator<Item = (LineAnalysis, TLi
     let mut cur_err_kind = None; // the current kind among stderr lines
     let mut is_in_out_fail = false;
     let mut suggest_backtrace = false;
-    let mut cur_target: Option<String> = None; // the test target which just failed
-    let mut failures = Vec::new();
+    let mut has_unattributed_failure = false;
     for (line_analysis, content) in lines {
         let line_type = line_analysis.line_type;
         let mut line = Line {
@@ -73,20 +72,14 @@ pub fn build_report_from_analysis(lines: impl Iterator<Item = (LineAnalysis, TLi
                 fails.push(line);
             }
             (LineType::Title(Kind::TestFail), None) => {
-                cur_err_kind = Some(Kind::TestFail);
-                let Some(target) = cur_target.take() else {
-                    continue;
-                };
-                // the failure of a test target, without knowing which test failed
-                is_in_out_fail = true;
-                fails.push(Line {
-                    item_idx: 0,
-                    line_type,
-                    content: TLine::failed(&target),
-                });
-                line.line_type = LineType::Normal;
+                // a one line item for a failure which no test can be blamed for
+                has_unattributed_failure = true;
+                if let Some(ts) = line.content.strings.first_mut() {
+                    ts.raw = ts.raw.trim_start().to_string();
+                }
                 fails.push(line);
-                failures.push(FailureScope::Target(target));
+                cur_err_kind = None;
+                is_in_out_fail = false;
             }
             (LineType::Normal, None) => {
                 if line.content.is_blank() {
@@ -111,16 +104,14 @@ pub fn build_report_from_analysis(lines: impl Iterator<Item = (LineAnalysis, TLi
                     }
                 }
             }
-            (LineType::Title(Kind::Sum), key) => {
-                // we're not interested in this section, only in the failed target it may name
+            (LineType::Title(Kind::Sum), None) => {
+                // we're not interested in this section
                 cur_err_kind = None;
                 is_in_out_fail = false;
-                cur_target = key;
             }
             (LineType::SectionEnd, None) => {
                 cur_err_kind = None;
                 is_in_out_fail = false;
-                cur_target = None;
             }
             (LineType::Title(kind), _) => {
                 cur_err_kind = Some(kind);
@@ -176,12 +167,10 @@ pub fn build_report_from_analysis(lines: impl Iterator<Item = (LineAnalysis, TLi
     let mut report = Report::new(lines);
     report.suggest_backtrace = suggest_backtrace;
     report.has_passed_tests = passed_tests > 0;
-    failures.extend(
-        tests
-            .drain()
-            .filter(|(_, test)| !test.passed)
-            .map(|(key, _)| FailureScope::Test(key)),
-    );
-    report.failures = failures;
+    report.has_unattributed_failure = has_unattributed_failure;
+    report.failure_keys = tests
+        .drain()
+        .filter_map(|(key, test)| if !test.passed { Some(key) } else { None })
+        .collect::<Vec<_>>();
     report
 }

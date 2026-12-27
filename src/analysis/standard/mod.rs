@@ -1,5 +1,6 @@
 mod standard_line_analyzer;
 mod standard_report_building;
+mod test_binary_state;
 
 pub use {
     standard_line_analyzer::StandardLineAnalyzer,

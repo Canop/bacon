@@ -88,7 +88,6 @@ The job is defined by the following fields:
 field | meaning | default
 :-|:-|:-
 allow_failures | consider the job successful even when there are test failures | `false`
-allow_non_zero_exit_code | consider the job successful even when the command exits with a non zero code not explained by errors or test failures (eg `eslint --max-warnings 0`); when `false`, such a code makes the job fail and the raw output is shown | `false`
 allow_warnings | consider the job successful even when there are warnings | `false`
 analyzer | command output parser, see below | `"standard"`
 apply_gitignore | don't trigger the job when the modified file is excluded by gitignore rules | `true`
@@ -113,7 +112,7 @@ on_success | the action to run when there's no error, warning or test failures |
 reverse | reverse mode: focus at the bottom, items in reverse order, status bar on top | `false`
 scroll_anchor | `first`, `last`, or `auto` : see [below](#scroll-anchor) | `first`
 show_changes_count | display how many files triggered the current run | `false`
-show_command_error_code | show any non zero status as badge (makes sense for eg `bacon run`) | `false`
+show_command_error_code | show any non zero status as badge (makes sense for eg `bacon run`); a status that no error nor test failure explains is always shown | `false`
 skin | bacon application colors, [see below](#skin) |
 sound | sound notifications settings, [see below](#sound) |
 sounds | custom sound files, keyed by name, [see below](#sound) |

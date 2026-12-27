@@ -25,10 +25,12 @@ pub struct Report {
     pub lines: Vec<Line>,
     pub stats: Stats,
     pub suggest_backtrace: bool,
-    pub failures: Vec<FailureScope>,
+    pub failure_keys: Vec<String>,
     /// the exports that the analyzers have done, by name
     pub analyzer_exports: HashMap<String, String>,
     pub has_passed_tests: bool,
+    /// whether a test failed without the failing test being known
+    pub has_unattributed_failure: bool,
     pub dismissed_items: usize,
     pub dismissed_lines: Vec<Line>,
 }
@@ -41,9 +43,10 @@ impl Report {
             output: Default::default(),
             lines,
             suggest_backtrace: false,
-            failures: Vec::new(),
+            failure_keys: Vec::new(),
             analyzer_exports: Default::default(),
             has_passed_tests: false,
+            has_unattributed_failure: false,
             stats,
             dismissed_items: 0,
             dismissed_lines: Vec::new(),
@@ -82,6 +85,12 @@ impl Report {
 
     pub fn error_code(&self) -> Option<i32> {
         self.error_code.filter(|code| *code != 0)
+    }
+
+    /// Tell whether the command exited with a non zero code
+    /// that no error nor test failure explains
+    pub fn has_unexplained_exit_code(&self) -> bool {
+        self.error_code().is_some() && self.stats.errors + self.stats.test_fails == 0
     }
 
     pub fn remove_item(
@@ -246,20 +255,7 @@ impl Report {
         debug!("exported locations");
         Ok(())
     }
-    /// the names of the failed tests
-    pub fn failure_keys(&self) -> Vec<String> {
-        self.failures
-            .iter()
-            .filter_map(FailureScope::test_name)
-            .map(String::from)
-            .collect()
-    }
     pub fn can_scope_tests(&self) -> bool {
-        self.has_passed_tests
-            && self.stats.test_fails > 0
-            && self
-                .failures
-                .iter()
-                .all(|failure| failure.test_name().is_some())
+        self.has_passed_tests && self.stats.test_fails > 0 && !self.has_unattributed_failure
     }
 }
