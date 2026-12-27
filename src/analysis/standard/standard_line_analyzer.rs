@@ -11,6 +11,7 @@ const CSI_ERROR_BODY: &str = CSI_BOLD_WHITE;
 
 #[derive(Debug, Default)]
 pub struct StandardLineAnalyzer {
+    // state related to the analysis of the current test output
     test_binary: TestBinaryState,
 }
 
