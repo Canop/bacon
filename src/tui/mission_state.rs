@@ -882,7 +882,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
                     skin.test_fails_badge_fg(),
                     skin.test_fails_badge_bg(),
                 ));
-            } else if report.has_passed_tests {
+            } else if report.has_passed_tests && !report.has_unexplained_exit_code() {
                 badges.push(TString::badge(
                     "pass!",
                     skin.test_pass_badge_fg(),
@@ -898,7 +898,9 @@ impl<'a, 'm> MissionState<'a, 'm> {
                 ));
             }
             if let Some(error_code) = report.error_code() {
-                if self.mission.job.show_command_error_code == Some(true) {
+                if self.mission.job.show_command_error_code == Some(true)
+                    || report.has_unexplained_exit_code()
+                {
                     badges.push(TString::badge(
                         &format!("Command error code: {error_code}"),
                         skin.command_error_badge_fg(),

@@ -1,4 +1,5 @@
 use {
+    super::test_binary_state::TestBinaryState,
     crate::*,
     lazy_regex::*,
 };
@@ -9,139 +10,178 @@ const CSI_ERROR_BODY: &str = CSI_BOLD;
 const CSI_ERROR_BODY: &str = CSI_BOLD_WHITE;
 
 #[derive(Debug, Default)]
-pub struct StandardLineAnalyzer;
+pub struct StandardLineAnalyzer {
+    // state related to the analysis of the current test output
+    test_binary: TestBinaryState,
+}
 
 impl LineAnalyzer for StandardLineAnalyzer {
     fn analyze_line(
         &mut self,
         cmd_line: &CommandOutputLine,
     ) -> LineAnalysis {
-        analyze_line(cmd_line)
-    }
-}
-
-fn analyze_line(cmd_line: &CommandOutputLine) -> LineAnalysis {
-    let content = &cmd_line.content;
-    let mut key = None;
-    let line_type = if cmd_line.content.is_blank() {
-        LineType::Normal
-    } else if let Some(content) = cmd_line.content.if_unstyled() {
-        if let Some((k, r)) = as_test_result(content) {
-            key = Some(k.to_string());
-            LineType::TestResult(r)
-        } else if let Some(k) = as_test_stdout_title(content) {
-            key = Some(k.to_string());
-            LineType::Title(Kind::TestOutput)
-        } else if let Some(k) = as_stack_overflow_message(content) {
-            key = Some(k.to_string());
-            LineType::Title(Kind::TestFail)
-        } else if cmd_line.origin == CommandStream::StdErr
-            && regex_is_match!("^error: ", content)
-            && !regex_is_match!("^error: aborting due to", content)
-        {
-            // This recognizes the error in case there's no styling (eg miri run, see issue #251).
-            // If there proves to be too many false positives, this might be moved to an "unstyled"
-            // analyzer dedicated to those cases when we can't get any styling information.
-            LineType::Title(Kind::Error)
-        } else if cmd_line.origin == CommandStream::StdErr
-            && regex_is_match!("^warning: ", content)
-            && !regex_is_match!(r"generated \d+ warnings?$", content)
-        {
-            // This recognizes the warning in case there's no styling (eg miri run, see issue #251)
-            LineType::Title(Kind::Warning)
-        } else if regex_is_match!("^failures:$", content) {
-            // this isn't very discriminant...
-            LineType::Title(Kind::Sum)
-        } else if regex_is_match!("[Rr]un with (`)?RUST_BACKTRACE=", content) {
-            LineType::BacktraceSuggestion
-        } else if regex_is_match!(r#", [^:\s'"]+:\d+:\d+$"#, content) {
-            // this kind of location comes up in test failures
-            LineType::Location
-        } else if regex_is_match!(r#"^\s+--> [^:\s'"]+:\d+:\d+$"#, content) {
-            // this comes up in test failures to compile
-            LineType::Location
-        } else if regex_is_match!(
-            r#"^thread '.+'( \(\d+\))? panicked at [^:\s'"]+:\d+:\d+:$"#,
-            content
-        ) {
-            // this comes up in test failures
-            LineType::Location
-        } else {
+        let content = &cmd_line.content;
+        let mut key = None;
+        let line_type = if cmd_line.content.is_blank() {
             LineType::Normal
-        }
-    } else {
-        let ts0 = content.strings.get(0);
-        let ts1 = content.strings.get(1);
-        match (ts0, ts1) {
-            (Some(title), Some(body)) => {
-                match (
-                    title.csi.as_ref(),
-                    title.raw.as_ref(),
-                    body.csi.as_ref(),
-                    body.raw.as_ref(),
-                ) {
-                    (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", CSI_ERROR_BODY, body_raw)
-                        if body_raw.starts_with(": aborting due to") =>
-                    {
-                        LineType::Title(Kind::Sum)
-                    }
-                    (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, title_raw, CSI_ERROR_BODY, _)
-                        if title_raw.starts_with("error") =>
-                    {
-                        LineType::Title(Kind::Error)
-                    }
-                    #[cfg(not(windows))]
-                    (CSI_BOLD_YELLOW, "warning", _, body_raw) => {
-                        determine_warning_type(body_raw, content)
-                    }
-                    #[cfg(windows)]
-                    (CSI_BOLD_YELLOW | CSI_BOLD_4BIT_YELLOW, "warning", _, body_raw) => {
-                        determine_warning_type(body_raw, content)
-                    }
-                    ("", title_raw, CSI_BOLD_BLUE | CSI_BOLD_4BIT_BLUE, "--> ")
-                        if is_spaces(title_raw) =>
-                    {
-                        LineType::Location
-                    }
-                    ("", title_raw, CSI_BOLD_BLUE | CSI_BOLD_4BIT_BLUE, "::: ")
-                        if is_spaces(title_raw) =>
-                    {
-                        LineType::Location
-                    }
-                    ("", k, CSI_BOLD_RED | CSI_RED, "FAILED") if content.strings.len() == 2 => {
-                        if let Some(k) = as_test_name(k) {
-                            key = Some(k.to_string());
-                            LineType::TestResult(false)
-                        } else {
-                            LineType::Normal
-                        }
-                    }
-                    ("", k, CSI_GREEN, "ok") => {
-                        if let Some(k) = as_test_name(k) {
-                            key = Some(k.to_string());
-                            LineType::TestResult(true)
-                        } else {
-                            LineType::Normal
-                        }
-                    }
-                    _ => LineType::Normal,
-                }
+        } else if let Some(content) = cmd_line.content.if_unstyled() {
+            if let Some((k, r)) = as_test_result(content) {
+                key = Some(k.to_string());
+                LineType::TestResult(r)
+            } else if let Some(k) = as_test_stdout_title(content) {
+                key = Some(k.to_string());
+                LineType::Title(Kind::TestOutput)
+            } else if let Some(k) = as_stack_overflow_message(content) {
+                key = Some(k.to_string());
+                self.test_binary.on_test_crash()
+            } else if cmd_line.origin == CommandStream::StdErr
+                && regex_is_match!(r"^\s+process didn't exit successfully: ", content)
+            {
+                // cargo's explanation when a binary is killed (eg abort, stack overflow)
+                // or exits with an unexpected code
+                self.test_binary.on_process_end()
+            } else if cmd_line.origin == CommandStream::StdErr
+                && regex_is_match!(r"^\s+(?:Running|Doc-tests) ", content)
+            {
+                // cargo starting the next test binary
+                self.test_binary.on_start()
+            } else if cmd_line.origin == CommandStream::StdErr
+                && content
+                    .strip_prefix("error")
+                    .is_some_and(is_cargo_test_failed)
+            {
+                self.test_binary.on_cargo_test_failed()
+            } else if cmd_line.origin == CommandStream::StdErr
+                && content
+                    .strip_prefix("error")
+                    .is_some_and(is_cargo_targets_failed)
+            {
+                LineType::Title(Kind::Sum)
+            } else if cmd_line.origin == CommandStream::StdErr
+                && regex_is_match!("^error: ", content)
+                && !regex_is_match!("^error: aborting due to", content)
+            {
+                // This recognizes the error in case there's no styling (eg miri run, see issue #251).
+                // If there proves to be too many false positives, this might be moved to an "unstyled"
+                // analyzer dedicated to those cases when we can't get any styling information.
+                LineType::Title(Kind::Error)
+            } else if cmd_line.origin == CommandStream::StdErr
+                && regex_is_match!("^warning: ", content)
+                && !regex_is_match!(r"generated \d+ warnings?$", content)
+            {
+                // This recognizes the warning in case there's no styling (eg miri run, see issue #251)
+                LineType::Title(Kind::Warning)
+            } else if regex_is_match!("^failures:$", content) {
+                // this isn't very discriminant...
+                LineType::Title(Kind::Sum)
+            } else if regex_is_match!("[Rr]un with (`)?RUST_BACKTRACE=", content) {
+                LineType::BacktraceSuggestion
+            } else if regex_is_match!(r#", [^:\s'"]+:\d+:\d+$"#, content) {
+                // this kind of location comes up in test failures
+                LineType::Location
+            } else if regex_is_match!(r#"^\s+--> [^:\s'"]+:\d+:\d+$"#, content) {
+                // this comes up in test failures to compile
+                LineType::Location
+            } else if regex_is_match!(
+                r#"^thread '.+'( \(\d+\))? panicked at [^:\s'"]+:\d+:\d+:$"#,
+                content
+            ) {
+                // this comes up in test failures
+                LineType::Location
+            } else {
+                LineType::Normal
             }
-            (Some(content), None) => {
-                if regex_is_match!(
-                    r#"^\s*thread '.+'( \(\d+\))? panicked at [^:\s'"]+:\d+:\d+:$"#,
-                    &content.raw
-                ) {
-                    // this comes up in nextest failures
-                    LineType::Location
-                } else {
-                    LineType::Normal
+        } else {
+            let ts0 = content.strings.get(0);
+            let ts1 = content.strings.get(1);
+            match (ts0, ts1) {
+                (Some(title), Some(body)) => {
+                    match (
+                        title.csi.as_ref(),
+                        title.raw.as_ref(),
+                        body.csi.as_ref(),
+                        body.raw.as_ref(),
+                    ) {
+                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", CSI_ERROR_BODY, body_raw)
+                            if body_raw.starts_with(": aborting due to") =>
+                        {
+                            LineType::Title(Kind::Sum)
+                        }
+                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", "", body_raw)
+                            if is_cargo_test_failed(body_raw) =>
+                        {
+                            self.test_binary.on_cargo_test_failed()
+                        }
+                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", "", body_raw)
+                            if is_cargo_targets_failed(body_raw) =>
+                        {
+                            LineType::Title(Kind::Sum)
+                        }
+                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, title_raw, CSI_ERROR_BODY, _)
+                            if title_raw.starts_with("error") =>
+                        {
+                            LineType::Title(Kind::Error)
+                        }
+                        #[cfg(not(windows))]
+                        (CSI_BOLD_YELLOW, "warning", _, body_raw) => {
+                            determine_warning_type(body_raw, content)
+                        }
+                        #[cfg(windows)]
+                        (CSI_BOLD_YELLOW | CSI_BOLD_4BIT_YELLOW, "warning", _, body_raw) => {
+                            determine_warning_type(body_raw, content)
+                        }
+                        (title_csi, title_raw, "", _)
+                            if !title_csi.is_empty()
+                                && matches!(title_raw.trim_start(), "Running" | "Doc-tests") =>
+                        {
+                            // cargo starting the next test binary
+                            self.test_binary.on_start()
+                        }
+                        ("", title_raw, CSI_BOLD_BLUE | CSI_BOLD_4BIT_BLUE, "--> ")
+                            if is_spaces(title_raw) =>
+                        {
+                            LineType::Location
+                        }
+                        ("", title_raw, CSI_BOLD_BLUE | CSI_BOLD_4BIT_BLUE, "::: ")
+                            if is_spaces(title_raw) =>
+                        {
+                            LineType::Location
+                        }
+                        ("", k, CSI_BOLD_RED | CSI_RED, "FAILED") if content.strings.len() == 2 => {
+                            if let Some(k) = as_test_name(k) {
+                                key = Some(k.to_string());
+                                LineType::TestResult(false)
+                            } else {
+                                LineType::Normal
+                            }
+                        }
+                        ("", k, CSI_GREEN, "ok") => {
+                            if let Some(k) = as_test_name(k) {
+                                key = Some(k.to_string());
+                                LineType::TestResult(true)
+                            } else {
+                                LineType::Normal
+                            }
+                        }
+                        _ => LineType::Normal,
+                    }
                 }
+                (Some(content), None) => {
+                    if regex_is_match!(
+                        r#"^\s*thread '.+'( \(\d+\))? panicked at [^:\s'"]+:\d+:\d+:$"#,
+                        &content.raw
+                    ) {
+                        // this comes up in nextest failures
+                        LineType::Location
+                    } else {
+                        LineType::Normal
+                    }
+                }
+                _ => LineType::Normal, // empty line
             }
-            _ => LineType::Normal, // empty line
-        }
-    };
-    LineAnalysis { line_type, key }
+        };
+        LineAnalysis { line_type, key }
+    }
 }
 
 fn determine_warning_type(
@@ -156,6 +196,17 @@ fn determine_warning_type(
     } else {
         LineType::Title(Kind::Warning)
     }
+}
+
+/// check if the string, following an "error" title, is like
+/// ": test failed, to rerun pass `--lib`"
+fn is_cargo_test_failed(s: &str) -> bool {
+    regex_is_match!(r"^: (?:doc)?test failed, to rerun", s)
+}
+
+/// check if the string, following an "error" title, is like ": 2 targets failed:"
+fn is_cargo_targets_failed(s: &str) -> bool {
+    regex_is_match!(r"^: [0-9]+ targets? failed:", s)
 }
 
 fn is_spaces(s: &str) -> bool {
@@ -222,8 +273,20 @@ fn as_test_stdout_title(s: &str) -> Option<&str> {
     regex_captures!(r#"^---- (.+) stdout ----$"#, s).map(|(_, key)| key)
 }
 
-/// Returns Some(key) when the line is like this:
-/// thread 'key' has overflowed its stack
+/// Returns Some(key) when the line is like either
+/// - `thread 'key' has overflowed its stack`
+/// - `thread 'key' (12345) has overflowed its stack`
+///
+/// and the thread is a test, not `main` or `<unknown>`
 fn as_stack_overflow_message(s: &str) -> Option<&str> {
-    regex_captures!("^thread '(.+)' has overflowed its stack$", s).map(|(_, key)| key)
+    regex_captures!(
+        r"^thread '(.+)'(?: \([0-9]+\))? has overflowed its stack$",
+        s
+    )
+    .map(|(_, key)| key)
+    .filter(|key| !key.starts_with('<') && *key != "main")
 }
+
+#[cfg(test)]
+#[path = "standard_line_analyzer_tests.rs"]
+mod tests;

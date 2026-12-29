@@ -29,6 +29,7 @@ pub fn build_report_from_analysis(lines: impl Iterator<Item = (LineAnalysis, TLi
     let mut cur_err_kind = None; // the current kind among stderr lines
     let mut is_in_out_fail = false;
     let mut suggest_backtrace = false;
+    let mut has_unattributed_failure = false;
     for (line_analysis, content) in lines {
         let line_type = line_analysis.line_type;
         let mut line = Line {
@@ -69,6 +70,16 @@ pub fn build_report_from_analysis(lines: impl Iterator<Item = (LineAnalysis, TLi
                     TLine::failed(&key)
                 };
                 fails.push(line);
+            }
+            (LineType::Title(Kind::TestFail), None) => {
+                // a one line item for a failure which no test can be blamed for
+                has_unattributed_failure = true;
+                if let Some(ts) = line.content.strings.first_mut() {
+                    ts.raw = ts.raw.trim_start().to_string();
+                }
+                fails.push(line);
+                cur_err_kind = None;
+                is_in_out_fail = false;
             }
             (LineType::Normal, None) => {
                 if line.content.is_blank() {
@@ -156,6 +167,7 @@ pub fn build_report_from_analysis(lines: impl Iterator<Item = (LineAnalysis, TLi
     let mut report = Report::new(lines);
     report.suggest_backtrace = suggest_backtrace;
     report.has_passed_tests = passed_tests > 0;
+    report.has_unattributed_failure = has_unattributed_failure;
     report.failure_keys = tests
         .drain()
         .filter_map(|(key, test)| if !test.passed { Some(key) } else { None })

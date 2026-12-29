@@ -112,7 +112,7 @@ on_success | the action to run when there's no error, warning or test failures |
 reverse | reverse mode: focus at the bottom, items in reverse order, status bar on top | `false`
 scroll_anchor | `first`, `last`, or `auto` : see [below](#scroll-anchor) | `first`
 show_changes_count | display how many files triggered the current run | `false`
-show_command_error_code | show any non zero status as badge (makes sense for eg `bacon run`) | `false`
+show_command_error_code | show any non zero status as badge (makes sense for eg `bacon run`); a status that no error nor test failure explains is always shown | `false`
 skin | bacon application colors, [see below](#skin) |
 sound | sound notifications settings, [see below](#sound) |
 sounds | custom sound files, keyed by name, [see below](#sound) |

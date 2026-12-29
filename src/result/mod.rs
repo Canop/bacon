@@ -7,6 +7,8 @@ mod line;
 mod location;
 mod report;
 mod report_maker;
+#[cfg(test)]
+mod report_tests;
 mod wrapped_command_output;
 mod wrapped_report;
 

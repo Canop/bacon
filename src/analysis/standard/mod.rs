@@ -1,5 +1,6 @@
 mod standard_line_analyzer;
 mod standard_report_building;
+mod test_binary_state;
 
 pub use {
     standard_line_analyzer::StandardLineAnalyzer,
@@ -37,7 +38,7 @@ impl Analyzer for StandardAnalyzer {
     }
 
     fn build_report(&mut self) -> Result<Report> {
-        let line_analyzer = StandardLineAnalyzer {};
+        let line_analyzer = StandardLineAnalyzer::default();
         Ok(build_report(&self.lines, line_analyzer))
     }
 }
