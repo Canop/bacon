@@ -1,27 +1,46 @@
 use {
     crate::*,
-    std::{
-        collections::HashMap,
-        path::PathBuf,
-    },
+    std::collections::HashMap,
 };
 
 /// Settings for all exports
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct ExportsSettings {
     pub exports: HashMap<String, ExportSettings>,
 }
 
+/// The `raw-output` export is available without configuration,
+/// and not automatic.
+impl Default for ExportsSettings {
+    fn default() -> Self {
+        let mut exports = HashMap::new();
+        exports.insert(
+            RAW_OUTPUT_EXPORT_NAME.to_string(),
+            ExportSettings::with_defaults(Exporter::RawOutput, false),
+        );
+        Self { exports }
+    }
+}
+
 impl ExportsSettings {
+    /// Returns the export with this name, creating it as automatic
+    /// if it doesn't exist
+    fn get_or_create_auto_export(
+        &mut self,
+        name: &str,
+        exporter: Exporter,
+    ) -> &mut ExportSettings {
+        self.exports
+            .entry(name.to_string())
+            .or_insert_with(|| ExportSettings::with_defaults(exporter, true))
+    }
+
     pub fn set_locations_export_auto(
         &mut self,
         enabled: bool,
     ) {
-        let locations_export = self
-            .exports
-            .entry("locations".to_string())
-            .or_insert_with(default_locations_export_settings);
-        locations_export.auto = enabled;
+        self.get_or_create_auto_export(LOCATIONS_EXPORT_NAME, Exporter::Locations)
+            .auto = enabled;
     }
 
     pub fn do_auto_exports(
@@ -80,135 +99,47 @@ impl ExportsSettings {
                 }
                 continue;
             }
-            let exporter = match ec.exporter {
-                Some(e) => e,
-                None => match name.as_str() {
-                    "analysis" => Exporter::Analysis,
-                    "json-report" => Exporter::JsonReport,
-                    "locations" => Exporter::Locations,
-                    _ => {
-                        warn!("Exporter not specified for export {name:?}, using 'locations'");
-                        Exporter::Locations
-                    }
-                },
-            };
-            let auto = ec.auto.unwrap_or(true);
-            let path = ec.path.clone().unwrap_or_else(|| match exporter {
-                Exporter::Analyzer => default_analyzer_path(),
-                Exporter::Analysis => default_analysis_path(),
-                Exporter::Locations => default_locations_path(),
-                Exporter::JsonReport => default_json_report_path(),
-            });
-            let line_format = ec.line_format.clone().unwrap_or_else(|| match exporter {
-                Exporter::Locations => default_locations_line_format().to_string(),
-                _ => String::new(),
-            });
-            self.exports.insert(
-                name.clone(),
-                ExportSettings {
-                    exporter,
-                    auto,
-                    path,
-                    line_format,
-                },
-            );
+            let exporter = ec
+                .exporter
+                .or_else(|| Exporter::default_exporter_of_export(name))
+                .unwrap_or_else(|| {
+                    warn!("Exporter not specified for export {name:?}, using 'locations'");
+                    Exporter::Locations
+                });
+            let mut export = ExportSettings::with_defaults(exporter, ec.auto.unwrap_or(true));
+            if let Some(p) = &ec.path {
+                export.path.clone_from(p);
+            }
+            if let Some(lf) = &ec.line_format {
+                export.line_format.clone_from(lf);
+            }
+            self.exports.insert(name.clone(), export);
         }
 
         // [export] object
         #[allow(deprecated)] // for compatibility
         if let Some(ec) = &config.export {
-            match ec.exporter {
-                Some(Exporter::Analysis) => {
-                    let analysis_export = self
-                        .exports
-                        .entry("analysis".to_string())
-                        .or_insert_with(default_analysis_export_settings);
-                    if let Some(b) = ec.auto {
-                        analysis_export.auto = b;
-                    }
-                    if let Some(p) = &ec.path {
-                        analysis_export.path.clone_from(p);
-                    }
-                }
-                Some(Exporter::JsonReport) => {
-                    let json_report_export = self
-                        .exports
-                        .entry("json-report".to_string())
-                        .or_insert_with(default_json_report_export_settings);
-                    if let Some(b) = ec.auto {
-                        json_report_export.auto = b;
-                    }
-                    if let Some(p) = &ec.path {
-                        json_report_export.path.clone_from(p);
-                    }
-                }
-                _ => {
-                    let locations_export = self
-                        .exports
-                        .entry("locations".to_string())
-                        .or_insert_with(default_locations_export_settings);
-                    if let Some(b) = ec.auto {
-                        locations_export.auto = b;
-                    }
-                    if let Some(p) = &ec.path {
-                        locations_export.path.clone_from(p);
-                    }
-                    if let Some(lf) = &ec.line_format {
-                        locations_export.line_format.clone_from(lf);
-                    }
-                }
+            // an exporter without default export name is replaced by locations
+            let (name, exporter) = ec
+                .exporter
+                .and_then(|exporter| Some((exporter.default_export_name()?, exporter)))
+                .unwrap_or((LOCATIONS_EXPORT_NAME, Exporter::Locations));
+            let export = self.get_or_create_auto_export(name, exporter);
+            if let Some(b) = ec.auto {
+                export.auto = b;
+            }
+            if let Some(p) = &ec.path {
+                export.path.clone_from(p);
+            }
+            if let Some(lf) = &ec.line_format {
+                export.line_format.clone_from(lf);
             }
         }
 
         #[allow(deprecated)] // for compatibility
         if let Some(b) = config.export_locations {
-            let locations_export = self
-                .exports
-                .entry("locations".to_string())
-                .or_insert_with(default_locations_export_settings);
-            locations_export.auto = b;
+            self.get_or_create_auto_export(LOCATIONS_EXPORT_NAME, Exporter::Locations)
+                .auto = b;
         }
     }
-}
-
-fn default_analysis_export_settings() -> ExportSettings {
-    ExportSettings {
-        exporter: Exporter::Analysis,
-        auto: true,
-        path: default_analysis_path(),
-        line_format: String::new(), // not used
-    }
-}
-fn default_json_report_export_settings() -> ExportSettings {
-    ExportSettings {
-        exporter: Exporter::JsonReport,
-        auto: true,
-        path: default_json_report_path(),
-        line_format: String::new(), // not used
-    }
-}
-fn default_locations_export_settings() -> ExportSettings {
-    ExportSettings {
-        exporter: Exporter::Locations,
-        auto: true,
-        path: default_locations_path(),
-        line_format: default_locations_line_format().to_string(),
-    }
-}
-
-pub fn default_locations_line_format() -> &'static str {
-    "{kind} {path}:{line}:{column} {message}"
-}
-
-pub fn default_analyzer_path() -> PathBuf {
-    PathBuf::from("bacon-analyser.json")
-}
-pub fn default_analysis_path() -> PathBuf {
-    PathBuf::from("bacon-analysis.json")
-}
-pub fn default_json_report_path() -> PathBuf {
-    PathBuf::from("bacon-report.json")
-}
-pub fn default_locations_path() -> PathBuf {
-    PathBuf::from(".bacon-locations")
 }

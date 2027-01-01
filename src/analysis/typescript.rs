@@ -55,19 +55,21 @@ fn recognize_line(tline: &TLine) -> TypescriptLine {
 
 // This is an example of what we want to match:
 // TLine { strings: [
-//   TString { csi: "\u{1b}[96m", raw: "src/lib/handler.ts" },
-//   TString { csi: "", raw: ":" },
-//   TString { csi: "\u{1b}[93m", raw: "31" },
-//   TString { csi: "", raw: ":" },
-//   TString { csi: "\u{1b}[93m", raw: "3" },
-//   TString { csi: "", raw: " - " },
-//   TString { csi: "\u{1b}[91m", raw: "error" },
-//   TString { csi: "\u{1b}[90m", raw: " TS2322: " },
-//   TString { csi: "", raw: "Type 'string' is not assignable to type 'number'." }
+//   TString { csi: "\u{1b}[96m", unstyled: "src/lib/handler.ts" },
+//   TString { csi: "", unstyled: ":" },
+//   TString { csi: "\u{1b}[93m", unstyled: "31" },
+//   TString { csi: "", unstyled: ":" },
+//   TString { csi: "\u{1b}[93m", unstyled: "3" },
+//   TString { csi: "", unstyled: " - " },
+//   TString { csi: "\u{1b}[91m", unstyled: "error" },
+//   TString { csi: "\u{1b}[90m", unstyled: " TS2322: " },
+//   TString { csi: "", unstyled: "Type 'string' is not assignable to type 'number'." }
 // ] }
 fn recognize_location_code(tline: &TLine) -> Option<LocationCode> {
-    let raw = tline.to_raw();
-    if let Some((_, location, code)) = regex_captures!(r"([^\s:]+:\d+:\d+) - error (TS.+$)", &raw) {
+    let unstyled = tline.to_unstyled();
+    if let Some((_, location, code)) =
+        regex_captures!(r"([^\s:]+:\d+:\d+) - error (TS.+$)", &unstyled)
+    {
         return Some(LocationCode {
             location: location.to_string(),
             code: code.to_string(),

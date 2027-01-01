@@ -5,12 +5,12 @@
 //! A sample bacon.toml:
 //!
 //! ```toml
-//! default_job = "swift_build"
+//! default_job = "swift-build"
 //!
 //! [keybindings]
-//! b = "job:swift_build"
+//! b = "job:swift-build"
 //!
-//! [jobs.swift_build]
+//! [jobs.swift-build]
 //! command = ["swift", "build"]
 //! watch = ["Sources"]
 //! need_stdout = true

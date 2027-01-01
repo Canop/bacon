@@ -10,7 +10,7 @@ where
 {
     for (line_idx, line) in lines.into_iter().enumerate().skip(start) {
         if line.item_idx == idx && !line.content.strings.is_empty() {
-            let end_byte_in_string = line.content.strings[0].raw.len();
+            let end_byte_in_string = line.content.strings[0].unstyled.len();
             return vec![Found {
                 line_idx,
                 trange: TRange {

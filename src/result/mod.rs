@@ -5,6 +5,12 @@ mod filter;
 mod items;
 mod line;
 mod location;
+mod raw_command_output;
+mod raw_command_output_line;
+#[cfg(test)]
+mod raw_command_output_line_tests;
+#[cfg(test)]
+mod raw_command_output_tests;
 mod report;
 mod report_maker;
 #[cfg(test)]
@@ -20,6 +26,8 @@ pub use {
     items::*,
     line::*,
     location::*,
+    raw_command_output::*,
+    raw_command_output_line::*,
     report::*,
     report_maker::*,
     wrapped_command_output::*,

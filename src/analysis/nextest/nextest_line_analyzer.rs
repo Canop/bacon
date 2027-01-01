@@ -70,7 +70,7 @@ impl NextestLineAnalyzer {
     ) -> Option<String> {
         let mut strings = content.strings.iter();
         let first = strings.next()?;
-        if !regex_is_match!(r"^--- STD(OUT|ERR):\s*", &first.raw) {
+        if !regex_is_match!(r"^--- STD(OUT|ERR):\s*", &first.unstyled) {
             return None;
         }
         extract_key_after_crate_name_v1(strings)
@@ -83,11 +83,11 @@ impl NextestLineAnalyzer {
     ) -> Option<String> {
         let mut strings = content.strings.iter();
         let ts = strings.next()?;
-        if ts.csi != CSI_ERROR || ts.raw != "────" {
+        if ts.csi != CSI_ERROR || ts.unstyled != "────" {
             return None;
         }
-        let ts = strings.find(|ts| ts.raw != " ")?;
-        if !regex_is_match!(r"^STD(OUT|ERR):\s*", &ts.raw) {
+        let ts = strings.find(|ts| ts.unstyled != " ")?;
+        if !regex_is_match!(r"^STD(OUT|ERR):\s*", &ts.unstyled) {
             return None;
         }
         extract_key_after_crate_name_v2(strings)
@@ -108,7 +108,7 @@ impl NextestLineAnalyzer {
         if ts.csi != CSI_ERROR {
             return None;
         }
-        if ts.raw == "──" {
+        if ts.unstyled == "──" {
             // checking the --no-output-indent case
             let ts = strings.next()?;
             if !ts.is_blank() {
@@ -118,7 +118,7 @@ impl NextestLineAnalyzer {
             if ts.csi != CSI_ERROR {
                 return None;
             }
-            if ts.raw != "stderr" && ts.raw != "stdout" && ts.raw != "output" {
+            if ts.unstyled != "stderr" && ts.unstyled != "stdout" && ts.unstyled != "output" {
                 return None;
             }
             let ts = strings.next()?;
@@ -126,17 +126,17 @@ impl NextestLineAnalyzer {
                 return None;
             }
             let ts = strings.next()?;
-            if ts.csi != CSI_ERROR || ts.raw != "──" {
+            if ts.csi != CSI_ERROR || ts.unstyled != "──" {
                 return None;
             }
-        } else if ts.raw == "stderr" || ts.raw == "stdout" || ts.raw == "output" {
+        } else if ts.unstyled == "stderr" || ts.unstyled == "stdout" || ts.unstyled == "output" {
             // checking the default case
             let ts = strings.next()?;
             if !ts.is_blank() {
                 return None;
             }
             let ts = strings.next()?;
-            if ts.csi != CSI_ERROR || ts.raw != "───" {
+            if ts.csi != CSI_ERROR || ts.unstyled != "───" {
                 return None;
             }
         } else {
@@ -156,10 +156,10 @@ fn extract_key_after_crate_name_v1(mut strings: std::slice::Iter<'_, TString>) -
         if s.csi.is_empty() {
             continue;
         }
-        if s.raw == " ---" || s.csi == CSI_TITLE {
+        if s.unstyled == " ---" || s.csi == CSI_TITLE {
             break;
         }
-        key.push_str(&s.raw);
+        key.push_str(&s.unstyled);
     }
     if strings.next().is_some() {
         return None;
@@ -168,14 +168,14 @@ fn extract_key_after_crate_name_v1(mut strings: std::slice::Iter<'_, TString>) -
 }
 fn extract_key_after_crate_name_v2(mut strings: std::slice::Iter<'_, TString>) -> Option<String> {
     // skip blank and crate name
-    let ts = strings.find(|ts| ts.csi != CSI_TITLE && ts.raw != " ")?;
+    let ts = strings.find(|ts| ts.csi != CSI_TITLE && ts.unstyled != " ")?;
     let mut key = String::new();
-    key.push_str(&ts.raw);
+    key.push_str(&ts.unstyled);
     for s in &mut strings {
         if s.csi.is_empty() || s.csi == CSI_TITLE {
             break;
         }
-        key.push_str(&s.raw);
+        key.push_str(&s.unstyled);
     }
     if key.is_empty() { None } else { Some(key) }
 }
@@ -190,7 +190,7 @@ fn is_location_v3(content: &TLine) -> bool {
     }
     regex_is_match!(
         r#"^\s*thread '.+'( \(\d+\))? panicked at [^:\s'"]+:\d+:\d+:$"#,
-        &ts.raw
+        &ts.unstyled
     )
 }
 fn is_error_test_run_failed(content: &TLine) -> bool {
@@ -199,15 +199,15 @@ fn is_error_test_run_failed(content: &TLine) -> bool {
         return false;
     };
     first.csi == CSI_ERROR
-        && first.raw.trim() == "error"
-        && second.raw.trim() == ": test run failed"
+        && first.unstyled.trim() == "error"
+        && second.unstyled.trim() == ": test run failed"
 }
 
 fn is_canceling(content: &TLine) -> bool {
     let Some(first) = content.strings.first() else {
         return false;
     };
-    first.csi == CSI_ERROR && first.raw.trim() == "Canceling"
+    first.csi == CSI_ERROR && first.unstyled.trim() == "Canceling"
 }
 
 /// return the key and whether the tests passes, when the line is a test
@@ -220,7 +220,7 @@ fn as_test_result(content: &TLine) -> Option<(String, bool)> {
 /// Return whether the test passed, when the string is the status of a test result,
 /// either PASS or a failure (eg FAIL, SIGABRT, SIGSEGV, ABORT, TIMEOUT, LEAK-FAIL)
 fn as_test_status(ts: &TString) -> Option<bool> {
-    let status = ts.raw.trim();
+    let status = ts.unstyled.trim();
     match ts.csi.as_str() {
         CSI_PASS if status == "PASS" => Some(true),
         CSI_ERROR if regex_is_match!(r"^[A-Z][A-Z0-9-]*$", status) => Some(false),
@@ -231,7 +231,7 @@ fn as_test_result_v1(content: &TLine) -> Option<(String, bool)> {
     let mut strings = content.strings.iter();
     let pass = as_test_status(strings.next()?)?;
     let _duration = match strings.next() {
-        Some(s) if s.csi.is_empty() => s.raw.trim(),
+        Some(s) if s.csi.is_empty() => s.unstyled.trim(),
         _ => return None,
     };
     let key = extract_key_after_crate_name_v1(strings)?;
@@ -245,7 +245,7 @@ fn as_test_result_v2(content: &TLine) -> Option<(String, bool)> {
     let mut strings = content.strings.iter();
     let pass = as_test_status(strings.next()?)?;
     let _duration = match strings.next() {
-        Some(s) if s.csi.is_empty() => s.raw.trim(),
+        Some(s) if s.csi.is_empty() => s.unstyled.trim(),
         _ => return None,
     };
     let key = extract_key_after_crate_name_v1(strings)?;

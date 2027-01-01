@@ -1,0 +1,21 @@
+ERR [1m[33mwarning[0m[1m: function `unused` is never used[0m
+ERR  [1m[94m--> [0msrc/main.rs:6:4
+ERR
+ERR [1m[33mwarning[0m: `r477` (bin "r477" test) generated 1 warning
+ERR [1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 0.74s
+ERR [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/r477-345988a61218a244)
+OUT
+OUT running 2 tests
+OUT test ok ... ok
+ERR [1m[91merror[0m: test failed, to rerun pass `--bin r477`
+ERR
+ERR Caused by:
+ERR   process didn't exit successfully: `target/debug/deps/r477-345988a61218a244` (signal: 6, SIGABRT: process abort signal)
+ERR [1m[92m     Running[0m tests/it.rs (target/debug/deps/it-f5a636796dfb24bf)
+OUT
+OUT running 0 tests
+OUT
+OUT test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+OUT
+ERR [1m[91merror[0m: 1 target failed:
+ERR     `--bin r477`

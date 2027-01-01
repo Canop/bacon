@@ -143,7 +143,6 @@ fn handle_exec_info(
                     CommandStream::StdErr => eprint!("{}", line.content),
                 }
             }
-            let line = line.into();
             mission_state.add_line(line);
         }
         CommandExecInfo::End { status } => {

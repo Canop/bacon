@@ -34,7 +34,7 @@ pub fn wrap(
                 .strings
                 .push(string.clone()); // might be truncated later
             let mut byte_offset = 0;
-            for (byte_idx, c) in string.raw.char_indices() {
+            for (byte_idx, c) in string.unstyled.char_indices() {
                 let char_cols = c.width().unwrap_or(0);
                 if sub_cols + char_cols > cols && sub_cols > 0 {
                     let last_string = sub_lines
@@ -46,9 +46,9 @@ pub fn wrap(
                         .unwrap();
                     let after_cut = TString::new(
                         last_string.csi.clone(),
-                        last_string.raw[byte_idx - byte_offset..].to_string(),
+                        last_string.unstyled[byte_idx - byte_offset..].to_string(),
                     );
-                    last_string.raw.truncate(byte_idx - byte_offset);
+                    last_string.unstyled.truncate(byte_idx - byte_offset);
                     byte_offset = byte_idx;
                     sub_lines.push(Line {
                         item_idx: line.item_idx,

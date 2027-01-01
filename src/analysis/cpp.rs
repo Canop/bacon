@@ -83,11 +83,11 @@ fn build_report(lines: &[CommandOutputLine]) -> Report {
 /// ... where each part is contained within a potentially styled section.
 fn recognize_diagnostic(line: &TLine) -> Option<Diagnostic<'_>> {
     let (pos, level, kind_end) = line.strings.iter().enumerate().find_map(|(idx, section)| {
-        if let Some(found) = section.raw.find("error:") {
-            let remaining = (found + "error: ".len()).min(section.raw.len());
+        if let Some(found) = section.unstyled.find("error:") {
+            let remaining = (found + "error: ".len()).min(section.unstyled.len());
             Some((idx, Kind::Error, remaining))
-        } else if let Some(found) = section.raw.find("warning:") {
-            let remaining = (found + "warning: ".len()).min(section.raw.len());
+        } else if let Some(found) = section.unstyled.find("warning:") {
+            let remaining = (found + "warning: ".len()).min(section.unstyled.len());
             Some((idx, Kind::Warning, remaining))
         } else {
             None
@@ -95,7 +95,7 @@ fn recognize_diagnostic(line: &TLine) -> Option<Diagnostic<'_>> {
     })?;
 
     let (path, loc_line, loc_col) = line.strings.iter().take(pos + 1).find_map(|section| {
-        let mut it = section.raw.split(':');
+        let mut it = section.unstyled.split(':');
         Some((it.next()?.trim(), it.next()?.trim(), it.next()?.trim()))
     })?;
 
@@ -106,12 +106,12 @@ fn recognize_diagnostic(line: &TLine) -> Option<Diagnostic<'_>> {
     } else {
         // otherwise, we need to extract whatever is left in the type section
         // specifically:
-        // - raw[kind_end..]       -> the rest of the type section
+        // - unstyled[kind_end..]       -> the rest of the type section
         // - strings[pos+1..] -> all remaining sections
         let level_section = &line.strings[pos];
         let first = TString {
             csi: level_section.csi.clone(),
-            raw: String::from(level_section.raw[kind_end..].trim_start_matches(' ')),
+            unstyled: String::from(level_section.unstyled[kind_end..].trim_start_matches(' ')),
         };
         let rest = line.strings.get(pos + 1..).unwrap_or_default();
         let sections = once(first).chain(rest.iter().cloned());
@@ -179,7 +179,7 @@ fn build_doctest_report(lines: &[CommandOutputLine]) -> Report {
             }
             Some(DoctestDiagnostic::StartOrEnd) => current_test_case = "(unknown test)".into(),
             None => {
-                let is_blank = line.content.strings.iter().all(|l| l.raw.is_empty());
+                let is_blank = line.content.strings.iter().all(|l| l.unstyled.is_empty());
                 // Keep every non-blank line, but collapse runs of blank lines to
                 // a single one. `empty_count` must be reset on any non-blank line,
                 // otherwise the first blank would suppress all following content.
@@ -207,7 +207,7 @@ fn recognize_doctest_line<'l>(
     current_test_case: &str,
     line: &'l TLine,
 ) -> Option<DoctestDiagnostic<'l>> {
-    let get = |idx: usize| line.strings.get(idx).map(|l| l.raw.as_str());
+    let get = |idx: usize| line.strings.get(idx).map(|l| l.unstyled.as_str());
 
     if let Some("===============================================================================") =
         get(0)
@@ -217,7 +217,7 @@ fn recognize_doctest_line<'l>(
 
     if let Some("TEST CASE:  ") = get(0) {
         return Some(DoctestDiagnostic::StartTestCase(
-            line.strings.get(1).map_or("", |l| &l.raw),
+            line.strings.get(1).map_or("", |l| &l.unstyled),
         ));
     }
 
@@ -234,7 +234,7 @@ fn recognize_doctest_line<'l>(
             .collect();
         return Some(DoctestDiagnostic::Failure {
             level,
-            location: line.strings.first().unwrap().raw.as_str().trim(),
+            location: line.strings.first().unwrap().unstyled.as_str().trim(),
             first_line: rest_of_line,
         });
     }

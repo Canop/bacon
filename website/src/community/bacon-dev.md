@@ -33,7 +33,11 @@ We use [GitHub's issue manager](https://github.com/Canop/bacon/issues).
 
 Before posting a new issue, check your problem hasn't already been raised and in case of doubt **please come first discuss it on the chat**.
 
-If bacon didn't understand correctly the output of a cargo tool, it may also be useful to have a look at the log (see [below](#log)).
+If bacon didn't understand correctly the output of a tool, join this output to the issue. To get it, hit <kbd>ctrl</kbd><kbd>o</kbd> when the job is finished, and take the `bacon-raw-output.txt` file.
+
+This file contains the paths and names that the tool printed, so have a look at it before posting.
+
+It may also be useful to have a look at the log (see [below](#log)).
 
 # Log
 

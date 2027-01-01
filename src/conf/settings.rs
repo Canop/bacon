@@ -169,7 +169,7 @@ fn test_args_override_config() {
     .unwrap();
     let mut settings = Settings::default();
     settings.apply_config(&config);
-    let locations_auto = |settings: &Settings| settings.exports.exports["locations"].auto;
+    let locations_auto = |settings: &Settings| settings.exports.exports[LOCATIONS_EXPORT_NAME].auto;
     assert!(!locations_auto(&settings));
     #[cfg(unix)]
     assert!(settings.listen());

@@ -98,52 +98,52 @@ impl LineAnalyzer for StandardLineAnalyzer {
                 (Some(title), Some(body)) => {
                     match (
                         title.csi.as_ref(),
-                        title.raw.as_ref(),
+                        title.unstyled.as_ref(),
                         body.csi.as_ref(),
-                        body.raw.as_ref(),
+                        body.unstyled.as_ref(),
                     ) {
-                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", CSI_ERROR_BODY, body_raw)
-                            if body_raw.starts_with(": aborting due to") =>
+                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", CSI_ERROR_BODY, body_text)
+                            if body_text.starts_with(": aborting due to") =>
                         {
                             LineType::Title(Kind::Sum)
                         }
-                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", "", body_raw)
-                            if is_cargo_test_failed(body_raw) =>
+                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", "", body_text)
+                            if is_cargo_test_failed(body_text) =>
                         {
                             self.test_binary.on_cargo_test_failed()
                         }
-                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", "", body_raw)
-                            if is_cargo_targets_failed(body_raw) =>
+                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, "error", "", body_text)
+                            if is_cargo_targets_failed(body_text) =>
                         {
                             LineType::Title(Kind::Sum)
                         }
-                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, title_raw, CSI_ERROR_BODY, _)
-                            if title_raw.starts_with("error") =>
+                        (CSI_BOLD_RED | CSI_BOLD_4BIT_RED, title_text, CSI_ERROR_BODY, _)
+                            if title_text.starts_with("error") =>
                         {
                             LineType::Title(Kind::Error)
                         }
                         #[cfg(not(windows))]
-                        (CSI_BOLD_YELLOW, "warning", _, body_raw) => {
-                            determine_warning_type(body_raw, content)
+                        (CSI_BOLD_YELLOW, "warning", _, body_text) => {
+                            determine_warning_type(body_text, content)
                         }
                         #[cfg(windows)]
-                        (CSI_BOLD_YELLOW | CSI_BOLD_4BIT_YELLOW, "warning", _, body_raw) => {
-                            determine_warning_type(body_raw, content)
+                        (CSI_BOLD_YELLOW | CSI_BOLD_4BIT_YELLOW, "warning", _, body_text) => {
+                            determine_warning_type(body_text, content)
                         }
-                        (title_csi, title_raw, "", _)
+                        (title_csi, title_text, "", _)
                             if !title_csi.is_empty()
-                                && matches!(title_raw.trim_start(), "Running" | "Doc-tests") =>
+                                && matches!(title_text.trim_start(), "Running" | "Doc-tests") =>
                         {
                             // cargo starting the next test binary
                             self.test_binary.on_start()
                         }
-                        ("", title_raw, CSI_BOLD_BLUE | CSI_BOLD_4BIT_BLUE, "--> ")
-                            if is_spaces(title_raw) =>
+                        ("", title_text, CSI_BOLD_BLUE | CSI_BOLD_4BIT_BLUE, "--> ")
+                            if is_spaces(title_text) =>
                         {
                             LineType::Location
                         }
-                        ("", title_raw, CSI_BOLD_BLUE | CSI_BOLD_4BIT_BLUE, "::: ")
-                            if is_spaces(title_raw) =>
+                        ("", title_text, CSI_BOLD_BLUE | CSI_BOLD_4BIT_BLUE, "::: ")
+                            if is_spaces(title_text) =>
                         {
                             LineType::Location
                         }
@@ -169,7 +169,7 @@ impl LineAnalyzer for StandardLineAnalyzer {
                 (Some(content), None) => {
                     if regex_is_match!(
                         r#"^\s*thread '.+'( \(\d+\))? panicked at [^:\s'"]+:\d+:\d+:$"#,
-                        &content.raw
+                        &content.unstyled
                     ) {
                         // this comes up in nextest failures
                         LineType::Location
@@ -185,10 +185,10 @@ impl LineAnalyzer for StandardLineAnalyzer {
 }
 
 fn determine_warning_type(
-    body_raw: &str,
+    body_text: &str,
     content: &TLine,
 ) -> LineType {
-    if is_n_warnings_emitted(body_raw)
+    if is_n_warnings_emitted(body_text)
         || is_generated_n_warnings(&content.strings)
         || is_build_failed(content.strings.get(2))
     {
@@ -219,10 +219,10 @@ fn is_n_warnings_emitted(s: &str) -> bool {
 }
 fn is_generated_n_warnings(ts: &[TString]) -> bool {
     ts.iter()
-        .any(|ts| regex_is_match!(r#"generated \d+ warnings?"#, &ts.raw))
+        .any(|ts| regex_is_match!(r#"generated \d+ warnings?"#, &ts.unstyled))
 }
 fn is_build_failed(ts: Option<&TString>) -> bool {
-    ts.is_some_and(|ts| regex_is_match!(r#"^\s*build failed"#, &ts.raw))
+    ts.is_some_and(|ts| regex_is_match!(r#"^\s*build failed"#, &ts.unstyled))
 }
 
 /// similar to `as_test_result` but without the FAILED|ok part

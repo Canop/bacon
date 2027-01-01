@@ -62,6 +62,10 @@ impl Default for KeyBindings {
         bindings.set(key!(tab), Action::NextMatch);
         bindings.set(key!(backtab), Action::PreviousMatch);
         bindings.set(key!(ctrl - j), Action::OpenJobsMenu);
+        bindings.set(
+            key!(ctrl - o),
+            Action::Export(RAW_OUTPUT_EXPORT_NAME.to_string()),
+        );
 
         // keybindings for some common jobs
         bindings.set(key!(a), JobRef::from_job_name("check-all"));

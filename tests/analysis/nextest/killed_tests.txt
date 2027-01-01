@@ -1,0 +1,27 @@
+ERR [1m[33mwarning[0m[1m: function `unused` is never used[0m
+ERR
+ERR [1m[33mwarning[0m: `issue-bacon-477` (bin "issue-bacon-477" test) generated 1 warning
+ERR [32;1m    Starting[0m [1m2[0m tests across [1m1[0m binary
+ERR [31;1m     SIGABRT[0m [   0.006s] [35;1missue-bacon-477::bin/issue-bacon-477[0m [34;1mcrash[0m
+ERR [31;1m  Cancelling[0m due to [31;1mtest failure[0m: [1m1[0m test still running
+ERR [31;1m     SIGABRT[0m [   0.007s] [35;1missue-bacon-477::bin/issue-bacon-477[0m [34;1moverflow[0m
+ERR [31;1m     Summary[0m [   0.008s] [1m2[0m tests run: [1m0[0m [32;1mpassed[0m, [1m2[0m [31;1mfailed[0m, [1m0[0m [33;1mskipped[0m
+ERR [31;1m     SIGABRT[0m [   0.006s] [35;1missue-bacon-477::bin/issue-bacon-477[0m [34;1mcrash[0m
+ERR [31;1m [0m [31;1mstdout[0m [31;1m───[0m
+ERR
+ERR     running 1 test[0m
+ERR
+ERR     (test [31;1maborted[0m with signal [1m6[0m: SIGABRT)
+ERR
+ERR [31;1m     SIGABRT[0m [   0.007s] [35;1missue-bacon-477::bin/issue-bacon-477[0m [34;1moverflow[0m
+ERR [31;1m [0m [31;1mstdout[0m [31;1m───[0m
+ERR
+ERR     running 1 test[0m
+ERR [31;1m [0m [31;1mstderr[0m [31;1m───[0m
+ERR
+ERR     thread 'overflow' (31822049) has overflowed its stack
+ERR     fatal runtime error: stack overflow, aborting[0m
+ERR
+ERR     (test [31;1maborted[0m with signal [1m6[0m: SIGABRT)
+ERR
+ERR [31;1merror[0m: test run failed

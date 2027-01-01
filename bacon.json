@@ -802,6 +802,11 @@
           "description": "Produce a list of file locations for editors or other tools.",
           "type": "string",
           "const": "locations"
+        },
+        {
+          "description": "Write the lines received from the command, each one after a tag\ntelling whether it comes from stdout or stderr.",
+          "type": "string",
+          "const": "raw_output"
         }
       ]
     },

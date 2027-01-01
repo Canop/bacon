@@ -13,13 +13,6 @@ pub enum CommandStream {
     StdErr,
 }
 
-/// a line coming either from stdout or from stderr, before TTY parsing
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct RawCommandOutputLine {
-    pub content: String,
-    pub origin: CommandStream,
-}
-
 /// a line coming either from stdout or from stderr
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CommandOutputLine {
@@ -67,8 +60,8 @@ impl CommandOutput {
     }
 }
 
-impl From<RawCommandOutputLine> for CommandOutputLine {
-    fn from(raw: RawCommandOutputLine) -> Self {
+impl From<&RawCommandOutputLine> for CommandOutputLine {
+    fn from(raw: &RawCommandOutputLine) -> Self {
         CommandOutputLine {
             content: TLine::from_tty(&raw.content),
             origin: raw.origin,

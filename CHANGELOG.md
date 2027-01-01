@@ -3,6 +3,8 @@
 - the test overflowing its stack is named again with recent Rust versions
 - nextest: tests killed by a signal or timed out are reported as failures
 - a non zero exit code not explained by errors or test failures is shown as a badge, and hides the `pass!` badge - Fix #477
+- new `raw-output` export, bound to ctrl-o, writing the command output as received, to help fixing or writing analyzers
+- `json-report` export: the `raw` key of strings is renamed `unstyled`, and the `Raw` line type `Unclassified`
 
 <a name="v3.27.0"></a>
 ### v3.27.0 - 2026/12/12
@@ -120,8 +122,8 @@ I wrote a blog post about it: https://dystroy.org/blog/practical-pedantism/
 
 <a name="v3.14.0"></a>
 ### v3.14.0 - 2025/05/19
-- bacon no longer overrides `RUST_BACKTRACE` unless required (by env parameter or with `toggle_backtrace`) - Fix #356
-- `toggle_backtrace` now accepts `0` as parameter. This allows defining a shortcut to disable externally set backtraces
+- bacon no longer overrides `RUST_BACKTRACE` unless required (by env parameter or with `toggle-backtrace`) - Fix #356
+- `toggle-backtrace` now accepts `0` as parameter. This allows defining a shortcut to disable externally set backtraces
 - fix crash when search is active, output is wrapped and refreshed - Fix #359
 - improve consistency of 'paused' state, which now also applies in case of config change
 

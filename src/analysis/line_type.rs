@@ -45,8 +45,8 @@ pub enum LineType {
     /// a line we know is useless noise
     Garbage,
 
-    /// Raw line, unclassified
-    Raw(CommandStream),
+    /// A line which isn't classified
+    Unclassified(CommandStream),
 
     /// Continuation of a previous line
     Continuation {
@@ -88,7 +88,7 @@ impl LineType {
     }
     pub fn is_summary(self) -> bool {
         match self {
-            Self::Normal | Self::Raw(_) => false,
+            Self::Normal | Self::Unclassified(_) => false,
             Self::Continuation { summary, .. } => summary,
             _ => true,
         }

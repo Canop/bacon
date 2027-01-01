@@ -26,7 +26,7 @@ pub struct LinePattern {
 }
 
 impl LinePattern {
-    pub fn raw_line_is_match(
+    pub fn unstyled_line_is_match(
         &self,
         line: &str,
     ) -> bool {

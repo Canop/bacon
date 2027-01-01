@@ -6,9 +6,9 @@
 //!
 //! ```toml
 //! [keybindings]
-//! l = "job:swift_lint"
+//! l = "job:swift-lint"
 //!
-//! [jobs.swift_lint]
+//! [jobs.swift-lint]
 //! command = ["swiftlint", "lint", "--config", ".swiftlint.yml", "--strict"]
 //! watch = ["Sources"]
 //! need_stdout = true
@@ -72,7 +72,10 @@ impl Analyzer for SwiftLintAnalyzer {
                 );
 
                 if let Some(rule) = diagnostic.rule {
-                    items.push_line(LineType::Normal, TLine::from_raw(format!("Rule: {rule}")));
+                    items.push_line(
+                        LineType::Normal,
+                        TLine::from_unstyled(format!("Rule: {rule}")),
+                    );
                 }
             } else {
                 items.push_line(LineType::Normal, line.content.clone());

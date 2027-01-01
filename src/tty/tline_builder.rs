@@ -31,7 +31,7 @@ impl TLineBuilder {
     ) {
         if let Some(last) = self.strings.last_mut() {
             if last.csi == tstring.csi {
-                last.raw.push_str(&tstring.raw);
+                last.unstyled.push_str(&tstring.unstyled);
                 return;
             }
         }
@@ -43,7 +43,10 @@ impl vte::Perform for TLineBuilder {
         &mut self,
         c: char,
     ) {
-        self.cur.get_or_insert_with(TString::default).raw.push(c);
+        self.cur
+            .get_or_insert_with(TString::default)
+            .unstyled
+            .push(c);
     }
     fn csi_dispatch(
         &mut self,
@@ -57,7 +60,7 @@ impl vte::Perform for TLineBuilder {
             return;
         }
         if let Some(cur) = self.cur.as_mut() {
-            if cur.raw.is_empty() {
+            if cur.unstyled.is_empty() {
                 cur.push_csi(params, action);
                 return;
             }

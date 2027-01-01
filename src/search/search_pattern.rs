@@ -36,19 +36,19 @@ impl Pattern {
                     if !previous_line.content.strings.is_empty() && !line.content.strings.is_empty()
                     {
                         let previous_line_string_idx = previous_line.content.strings.len() - 1;
-                        let previous_last_raw =
-                            &previous_line.content.strings[previous_line_string_idx].raw;
+                        let previous_last_text =
+                            &previous_line.content.strings[previous_line_string_idx].unstyled;
                         if let Some(cut) = find_cut_pattern(
                             pattern,
-                            previous_last_raw,
-                            &line.content.strings[0].raw,
+                            previous_last_text,
+                            &line.content.strings[0].unstyled,
                         ) {
                             let found = Found {
                                 line_idx: line_idx - 1,
                                 trange: TRange {
                                     string_idx: previous_line_string_idx,
-                                    start_byte_in_string: previous_last_raw.len() - cut,
-                                    end_byte_in_string: previous_last_raw.len(),
+                                    start_byte_in_string: previous_last_text.len() - cut,
+                                    end_byte_in_string: previous_last_text.len(),
                                 },
                                 continued: Some(TRange {
                                     string_idx: 0,
@@ -64,8 +64,8 @@ impl Pattern {
             previous_line = Some(line);
             for (string_idx, tstring) in line.content.strings.iter().enumerate() {
                 let mut offset = 0;
-                while offset + len <= tstring.raw.len() {
-                    let haystack = &tstring.raw[offset..];
+                while offset + len <= tstring.unstyled.len() {
+                    let haystack = &tstring.unstyled[offset..];
                     let Some(pos) = haystack.find(pattern) else {
                         break;
                     };
@@ -108,11 +108,11 @@ fn find_cut_pattern(
 mod tests {
     use crate::*;
 
-    fn raw_line(raw: &str) -> Line {
+    fn unstyled_line(unstyled: &str) -> Line {
         Line {
             item_idx: 0,
-            line_type: LineType::Raw(CommandStream::StdOut),
-            content: TLine::from_raw(raw.to_string()),
+            line_type: LineType::Unclassified(CommandStream::StdOut),
+            content: TLine::from_unstyled(unstyled.to_string()),
         }
     }
 
@@ -123,7 +123,7 @@ mod tests {
         let pattern = Pattern {
             pattern: "error".to_string(),
         };
-        let lines = [raw_line("error")];
+        let lines = [unstyled_line("error")];
         let founds = pattern.search_lines(&lines, 0);
         assert_eq!(founds.len(), 1);
         assert_eq!(founds[0].line_idx, 0);
@@ -139,7 +139,7 @@ mod tests {
         let pattern = Pattern {
             pattern: "ab".to_string(),
         };
-        let lines = [raw_line("abab")];
+        let lines = [unstyled_line("abab")];
         let founds = pattern.search_lines(&lines, 0);
         assert_eq!(founds.len(), 2);
         assert_eq!(founds[0].trange.start_byte_in_string, 0);

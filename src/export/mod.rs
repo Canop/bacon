@@ -1,6 +1,8 @@
 mod export_config;
 mod export_settings;
 mod exporter;
+#[cfg(test)]
+mod exporter_tests;
 mod exports_settings;
 
 pub use {

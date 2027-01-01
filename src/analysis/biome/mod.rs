@@ -71,8 +71,9 @@ fn recognize_location_code(tline: &TLine) -> Option<LocationCode<'_>> {
     let b = strings.next();
     let c = strings.next();
     if let (Some(a), Some(b), Some(c)) = (a, b, c) {
-        if a.is_unstyled() && c.is_unstyled() && regex_is_match!("^ ━+$", &c.raw) {
-            if let Some((_, location, code)) = regex_captures!(r"([^\s:]+:\d+:\d+) (\S+) ", &a.raw)
+        if a.is_unstyled() && c.is_unstyled() && regex_is_match!("^ ━+$", &c.unstyled) {
+            if let Some((_, location, code)) =
+                regex_captures!(r"([^\s:]+:\d+:\d+) (\S+) ", &a.unstyled)
             {
                 let tag = Some(b);
                 return Some(LocationCode {

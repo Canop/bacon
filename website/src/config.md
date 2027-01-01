@@ -180,8 +180,8 @@ g = "scroll-to-top"
 shift-g = "scroll-to-bottom"
 k = "scroll-lines(-1)"
 j = "scroll-lines(1)"
-ctrl-u = "scroll-page(-1)"
-ctrl-d = "scroll-page(1)"
+ctrl-u = "scroll-pages(-1)"
+ctrl-d = "scroll-pages(1)"
 ```
 
 Your operating system and console intercept many key combinations. If you want to know which one are available, and the key syntax to use, you may find [print_key](https://github.com/Canop/print_key) useful.
@@ -205,6 +205,7 @@ dismiss-top | <kbd>alt</kbd><kbd>t</kbd> | dismiss the type of the top item, or 
 dismiss-top-item | <kbd>alt</kbd><kbd>i</kbd> | [dismiss](../cookbook/#deal-with-pedantic) the top item
 dismiss-top-item-type | | dismiss the top item's type
 export:name | | runs the [export](#exports) with this name
+export:raw-output | <kbd>ctrl</kbd><kbd>o</kbd> | write the [raw output](#raw-output-export) of the command in a file
 focus-file(path) | | show this file's diagnostics first
 focus-goto | <kbd>:</kbd> | focus the input to go to an item by its index
 focus-search | <kbd>/</kbd> | focus the search input
@@ -276,7 +277,7 @@ job reference | meaning
 
 If necessary, exports can be defined to write files either on end of task or on key presses.
 
-Following are 3 typical configurations.
+Following are 4 typical configurations.
 
 ## Locations export
 
@@ -356,6 +357,25 @@ auto = false
 [keybindings]
 ctrl-e = "export:json-report"
 ```
+
+## Raw output export
+
+This export writes the lines received from the command, with their styling sequences, before any analysis.
+
+It needs no configuration: hit <kbd>ctrl</kbd><kbd>o</kbd> and the `bacon-raw-output.txt` file is written.
+
+You may change its path, or have it written at each run:
+
+```TOML
+[exports.raw-output]
+auto = true
+path = "bacon-raw-output.txt"
+```
+
+Each line starts with `OUT` or `ERR`, telling whether it comes from stdout or stderr.
+A line which can't be written as it is has a lowercase `out` or `err` tag, and escape sequences such as `\e`, `\r` or `\x20`.
+
+This file is what's needed to fix an analyzer or to write a new one: join it when you [report a problem](/community/bacon-dev#issues).
 
 # Other config properties
 

@@ -58,12 +58,12 @@ pub use {
 pub fn draw(
     w: &mut W,
     csi: &str,
-    raw: &str,
+    unstyled: &str,
 ) -> Result<()> {
     if csi.is_empty() {
-        write!(w, "{raw}")?;
+        write!(w, "{unstyled}")?;
     } else {
-        write!(w, "{csi}{raw}{CSI_RESET}")?;
+        write!(w, "{csi}{unstyled}{CSI_RESET}")?;
     }
     Ok(())
 }

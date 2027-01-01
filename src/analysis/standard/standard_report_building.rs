@@ -75,7 +75,7 @@ pub fn build_report_from_analysis(lines: impl Iterator<Item = (LineAnalysis, TLi
                 // a one line item for a failure which no test can be blamed for
                 has_unattributed_failure = true;
                 if let Some(ts) = line.content.strings.first_mut() {
-                    ts.raw = ts.raw.trim_start().to_string();
+                    ts.unstyled = ts.unstyled.trim_start().to_string();
                 }
                 fails.push(line);
                 cur_err_kind = None;

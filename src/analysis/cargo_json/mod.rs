@@ -124,8 +124,8 @@ impl CargoJsonAnalyzer {
                     origin,
                 });
                 if line_type == LineType::Normal {
-                    let raw = content.to_raw();
-                    if regex_is_match!(r":\d+:\d+", &raw) {
+                    let unstyled = content.to_unstyled();
+                    if regex_is_match!(r":\d+:\d+", &unstyled) {
                         line_type = LineType::Location;
                     }
                 }

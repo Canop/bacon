@@ -62,10 +62,10 @@ fn is_line_col_error_line(content: &TLine) -> bool {
     };
     first.is_blank()
         && second.csi == CSI_LINE_COL
-        && regex_is_match!(r"^\d+:\d+$", &second.raw)
+        && regex_is_match!(r"^\d+:\d+$", &second.unstyled)
         && third.is_blank()
         && fourth.csi == CSI_ERROR
-        && fourth.raw == "error"
+        && fourth.unstyled == "error"
 }
 
 /// Return true when the line is like
@@ -82,10 +82,10 @@ fn is_line_col_warning_line(content: &TLine) -> bool {
     };
     first.is_blank()
         && second.csi == CSI_LINE_COL
-        && regex_is_match!(r"^\d+:\d+$", &second.raw)
+        && regex_is_match!(r"^\d+:\d+$", &second.unstyled)
         && third.is_blank()
         && fourth.csi == CSI_WARNING
-        && fourth.raw == "warning"
+        && fourth.unstyled == "warning"
 }
 
 fn is_sum(content: &TLine) -> bool {
@@ -94,7 +94,10 @@ fn is_sum(content: &TLine) -> bool {
         return false;
     };
     if !(first.csi == CSI_SUM
-        && regex_is_match!(r"^✖ \d+ problems \(\d+ errors, \d+ warnings\)$", &first.raw))
+        && regex_is_match!(
+            r"^✖ \d+ problems \(\d+ errors, \d+ warnings\)$",
+            &first.unstyled
+        ))
     {
         return false;
     }
@@ -113,23 +116,23 @@ pub fn get_location_path(content: &TLine) -> Option<String> {
     }
     // trying to recognize a path, I might make some wrong assumptions here,
     // especially for windows...
-    if !regex_is_match!(r"^\s*/\S+\.\w+\s*$", &first.raw) {
+    if !regex_is_match!(r"^\s*/\S+\.\w+\s*$", &first.unstyled) {
         return None;
     }
-    Some(first.raw.clone())
+    Some(first.unstyled.clone())
 }
 
 pub fn cleaned_tline(content: &TLine) -> TLine {
     let mut tline = TLine::default();
     let mut last_is_blank = true;
     for ts in &content.strings {
-        if ts.csi == CSI_LINE_COL && regex_is_match!(r"^\d+:\d+$", &ts.raw) {
+        if ts.csi == CSI_LINE_COL && regex_is_match!(r"^\d+:\d+$", &ts.unstyled) {
             continue; // useless line:col at start of title
         }
-        let raw = regex_replace_all!(r"\s+", &ts.raw, " ").to_string();
-        let is_blank = raw.trim().is_empty();
+        let unstyled = regex_replace_all!(r"\s+", &ts.unstyled, " ").to_string();
+        let is_blank = unstyled.trim().is_empty();
         if !(is_blank && last_is_blank) {
-            tline.strings.push(TString::new(&ts.csi, raw));
+            tline.strings.push(TString::new(&ts.csi, unstyled));
         }
         last_is_blank = is_blank;
     }

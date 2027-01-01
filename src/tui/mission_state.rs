@@ -36,6 +36,8 @@ pub struct MissionState<'a, 'm> {
     /// the mission to run, with settings
     pub mission: Mission<'m>,
     report_maker: ReportMaker,
+    /// the lines received from the command since its last start
+    pub raw_output: RawCommandOutput,
     /// the lines of a computation in progress
     output: Option<CommandOutput>,
     /// wrapped output for the width of the console
@@ -72,8 +74,8 @@ pub struct MissionState<'a, 'm> {
     help_line: Option<HelpLine>,
     /// the help page displayed over the rest, if any
     help_page: Option<HelpPage>,
-    /// display the raw output instead of the report
-    raw_output: bool,
+    /// display the command output instead of the report
+    display_command_output: bool,
     /// whether auto-refresh is enabled
     pub auto_refresh: AutoRefresh,
     /// How many watch events were received since last job start
@@ -123,6 +125,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
         let scroll_anchor = mission.job.scroll_anchor();
         Ok(Self {
             report_maker,
+            raw_output: RawCommandOutput::default(),
             output: None,
             wrapped_output: None,
             cmd_result: CommandResult::None,
@@ -141,7 +144,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
             top_item_idx: 0,
             help_line,
             help_page: None,
-            raw_output: false,
+            display_command_output: false,
             auto_refresh: AutoRefresh::Enabled,
             changes_since_last_job_start: 0,
             messages: Vec::new(),
@@ -311,7 +314,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
                 Ok(mut clipboard) => {
                     let mut content = String::new();
                     for line in self.lines_to_draw() {
-                        content.push_str(&line.content.to_raw());
+                        content.push_str(&line.content.to_unstyled());
                         content.push('\n');
                     }
                     let _ = clipboard.set_text(content);
@@ -470,8 +473,10 @@ impl<'a, 'm> MissionState<'a, 'm> {
     }
     pub fn add_line(
         &mut self,
-        line: CommandOutputLine,
+        raw_line: RawCommandOutputLine,
     ) {
+        let line = CommandOutputLine::from(&raw_line);
+        self.raw_output.lines.push(raw_line);
         let auto_scroll = self.is_scroll_at_preferred_end();
         let line_count_before = self.lines_to_draw_unfiltered().len();
         if let Some(output) = self.output.as_mut() {
@@ -531,7 +536,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
         })
     }
     pub fn toggle_raw_output(&mut self) {
-        self.raw_output ^= true;
+        self.display_command_output ^= true;
         if self.wrapped_output.is_some() {
             self.wrapped_output = None;
         }
@@ -591,7 +596,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
         self.apply_filter();
 
         self.computing = false;
-        self.raw_output = false;
+        self.display_command_output = false;
         if self.wrap {
             self.update_wrap();
         }
@@ -630,6 +635,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
         if !self.mission.job.background() {
             self.clear();
         }
+        self.raw_output.lines.clear();
         self.report_maker.start(&self.mission);
         self.computing = true;
         self.changes_since_last_job_start = 0;
@@ -1071,7 +1077,7 @@ impl<'a, 'm> MissionState<'a, 'm> {
     fn report_to_draw(&self) -> Option<&Report> {
         self.cmd_result
             .report()
-            .filter(|_| !self.raw_output)
+            .filter(|_| !self.display_command_output)
             .filter(|report| !self.mission.is_success(report))
     }
     fn update_wrap(&mut self) {

@@ -36,14 +36,14 @@ impl TLine {
         }
 
         let has_before = start_byte_in_string > 0;
-        let has_after = end_byte_in_string < self.strings[string_idx].raw.len();
+        let has_after = end_byte_in_string < self.strings[string_idx].unstyled.len();
 
         if has_after {
             self.strings.insert(
                 string_idx + 1,
                 TString {
                     csi: self.strings[string_idx].csi.clone(),
-                    raw: self.strings[string_idx].raw[end_byte_in_string..].to_string(),
+                    unstyled: self.strings[string_idx].unstyled[end_byte_in_string..].to_string(),
                 },
             );
         }
@@ -52,18 +52,21 @@ impl TLine {
                 string_idx,
                 TString {
                     csi: self.strings[string_idx].csi.clone(),
-                    raw: self.strings[string_idx].raw[..start_byte_in_string].to_string(),
+                    unstyled: self.strings[string_idx].unstyled[..start_byte_in_string].to_string(),
                 },
             );
             string_idx += 1;
         }
         self.strings[string_idx].csi = new_csi;
         if has_before {
-            self.strings[string_idx].raw =
-                self.strings[string_idx].raw[start_byte_in_string..end_byte_in_string].to_string();
+            self.strings[string_idx].unstyled = self.strings[string_idx].unstyled
+                [start_byte_in_string..end_byte_in_string]
+                .to_string();
         } else {
             // we can just truncate the string
-            self.strings[string_idx].raw.truncate(end_byte_in_string);
+            self.strings[string_idx]
+                .unstyled
+                .truncate(end_byte_in_string);
         }
     }
     pub fn from_tty(tty: &str) -> Self {
@@ -78,34 +81,34 @@ impl TLine {
         builder.read(tty);
         builder.build()
     }
-    pub fn from_raw(raw: String) -> Self {
+    pub fn from_unstyled(unstyled: String) -> Self {
         Self {
             strings: vec![TString {
                 csi: " ".to_string(),
-                raw,
+                unstyled,
             }],
         }
     }
-    pub fn to_raw(&self) -> String {
+    pub fn to_unstyled(&self) -> String {
         let mut s = String::new();
         for ts in &self.strings {
-            s.push_str(&ts.raw);
+            s.push_str(&ts.unstyled);
         }
         s
     }
-    pub fn bold(raw: String) -> Self {
+    pub fn bold(unstyled: String) -> Self {
         Self {
             strings: vec![TString {
                 csi: CSI_BOLD.to_string(),
-                raw,
+                unstyled,
             }],
         }
     }
-    pub fn italic(raw: String) -> Self {
+    pub fn italic(unstyled: String) -> Self {
         Self {
             strings: vec![TString {
                 csi: CSI_ITALIC.to_string(),
-                raw,
+                unstyled,
             }],
         }
     }
@@ -116,7 +119,7 @@ impl TLine {
         if let Some((module, function)) = key.rsplit_once("::") {
             strings.push(TString {
                 csi: String::new(),
-                raw: format!("{module}::"),
+                unstyled: format!("{module}::"),
             });
             strings.push(TString::new(CSI_BOLD_ORANGE, function));
         } else {
@@ -131,7 +134,7 @@ impl TLine {
         if let Some((module, function)) = key.rsplit_once("::") {
             strings.push(TString {
                 csi: String::new(),
-                raw: format!("{module}::"),
+                unstyled: format!("{module}::"),
             });
             strings.push(TString::new(CSI_BOLD_GREEN, function));
         } else {
@@ -146,17 +149,17 @@ impl TLine {
         self.strings.push(badge);
         self.strings.push(TString {
             csi: String::new(),
-            raw: " ".to_string(),
+            unstyled: " ".to_string(),
         });
     }
     pub fn add_tstring<C: Into<String>, R: Into<String>>(
         &mut self,
         csi: C,
-        raw: R,
+        unstyled: R,
     ) {
         self.strings.push(TString {
             csi: csi.into(),
-            raw: raw.into(),
+            unstyled: unstyled.into(),
         });
     }
     pub fn draw(
@@ -189,7 +192,7 @@ impl TLine {
     pub fn is_blank(&self) -> bool {
         self.strings
             .iter()
-            .all(|s| s.raw.is_empty() || (s.is_unstyled() && s.is_blank()))
+            .all(|s| s.unstyled.is_empty() || (s.is_unstyled() && s.is_blank()))
     }
     // if this line has no style, return its content
     pub fn if_unstyled(&self) -> Option<&str> {
@@ -197,7 +200,7 @@ impl TLine {
             self.strings
                 .first()
                 .filter(|s| s.csi.is_empty())
-                .map(|s| s.raw.as_str())
+                .map(|s| s.unstyled.as_str())
         } else {
             None
         }
@@ -206,7 +209,7 @@ impl TLine {
         &self,
         part: &str,
     ) -> bool {
-        self.strings.iter().any(|s| s.raw.contains(part))
+        self.strings.iter().any(|s| s.unstyled.contains(part))
     }
 }
 

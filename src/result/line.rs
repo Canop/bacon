@@ -32,7 +32,7 @@ impl Line {
                     self.content
                         .strings
                         .get(1)
-                        .map(|ts| ts.raw.as_str())
+                        .map(|ts| ts.unstyled.as_str())
                         .map(|s| s.trim_start_matches(|c: char| c.is_whitespace() || c == ':'))
                 }
             }
@@ -58,7 +58,7 @@ impl Line {
                 self.content
                     .strings
                     .last()
-                    .and_then(|ts| regex_captures!(r"(\S+)$", ts.raw.as_str()))
+                    .and_then(|ts| regex_captures!(r"(\S+)$", ts.unstyled.as_str()))
                     .map(|(_, path)| path)
             }
             _ => None,
@@ -74,16 +74,16 @@ impl Line {
             LineType::Title(_) => {
                 // first string is usually something like "warning"
                 let second = self.content.strings.get(1)?;
-                let (_, dt) = regex_captures!(r#"^:?\s*([^:]+)"#, second.raw.as_str(),)?;
+                let (_, dt) = regex_captures!(r#"^:?\s*([^:]+)"#, second.unstyled.as_str(),)?;
                 Some(dt.trim_end())
             }
             LineType::Normal => {
                 // quite ad-hoc detection for cargo, might be removed
                 let third = self.content.strings.get(2)?;
-                if third.raw == "note" {
+                if third.unstyled == "note" {
                     let fourth = self.content.strings.get(3)?;
                     let (_, dt) =
-                        regex_captures!(r"^[` :]*#\[warn\((\w+)\)\]", fourth.raw.as_str(),)?;
+                        regex_captures!(r"^[` :]*#\[warn\((\w+)\)\]", fourth.unstyled.as_str(),)?;
                     return Some(dt.trim_end());
                 }
                 None
@@ -115,7 +115,7 @@ impl From<CommandOutputLine> for Line {
         Line {
             item_idx: 0,
             content: col.content,
-            line_type: LineType::Raw(col.origin),
+            line_type: LineType::Unclassified(col.origin),
         }
     }
 }

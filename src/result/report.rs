@@ -170,14 +170,14 @@ impl Report {
     /// Extract all the diagnostic context, that is all the normal lines
     /// which have the same item index as the given line.
     /// Those lines are taken without style and joined with an escaped newline.
-    fn extract_raw_diagnostic_context(
+    fn extract_unstyled_diagnostic_context(
         &self,
         line: &Line,
     ) -> String {
         self.lines
             .iter()
             .filter(|l| l.line_type == LineType::Normal && l.item_idx == line.item_idx)
-            .map(|l| l.content.to_raw())
+            .map(|l| l.content.to_unstyled())
             .collect::<Vec<String>>()
             .join("\\n")
     }
@@ -224,7 +224,7 @@ impl Report {
             let path = path_buf.to_string_lossy().to_string();
             let extracted_context;
             let context = if format_has_context {
-                extracted_context = self.extract_raw_diagnostic_context(line);
+                extracted_context = self.extract_unstyled_diagnostic_context(line);
                 &extracted_context
             } else {
                 ""

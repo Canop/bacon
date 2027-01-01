@@ -1,0 +1,16 @@
+ERR      Running unittests src/main.rs (target/debug/deps/r477-345988a61218a244)
+OUT
+OUT running 1 test
+ERR thread 'overflow' (31634055) has overflowed its stack
+ERR fatal runtime error: stack overflow, aborting
+ERR error: test failed, to rerun pass `--bin r477`
+ERR
+ERR Caused by:
+ERR   process didn't exit successfully: `target/debug/deps/r477-345988a61218a244` (signal: 6, SIGABRT: process abort signal)
+ERR      Running tests/it.rs (target/debug/deps/it-f5a636796dfb24bf)
+OUT
+OUT running 1 test
+ERR error: test failed, to rerun pass `--test it`
+ERR
+ERR Caused by:
+ERR   process didn't exit successfully: `target/debug/deps/it-f5a636796dfb24bf` (signal: 6, SIGABRT: process abort signal)

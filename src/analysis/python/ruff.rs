@@ -59,20 +59,20 @@ fn recognize_location_message(tline: &TLine) -> Option<LocationTitle<'_>> {
     if tstrings.len() < 8 {
         return None;
     }
-    if tstrings[0].csi != "\u{1b}[1m" || tstrings[1].raw.is_empty() // path
-        || tstrings[1].csi != "\u{1b}[36m" || tstrings[1].raw != ":"
-        || tstrings[2].is_styled() || !regex_is_match!(r"^\d+$", &tstrings[2].raw) // line
-        || tstrings[3].csi != "\u{1b}[36m" || tstrings[3].raw != ":"
-        || tstrings[4].is_styled() || !regex_is_match!(r"^\d+$", &tstrings[4].raw) // column
-        || tstrings[5].csi != "\u{1b}[36m" || tstrings[5].raw != ":"
-        || tstrings[6].is_styled() || tstrings[6].raw != " "
+    if tstrings[0].csi != "\u{1b}[1m" || tstrings[1].unstyled.is_empty() // path
+        || tstrings[1].csi != "\u{1b}[36m" || tstrings[1].unstyled != ":"
+        || tstrings[2].is_styled() || !regex_is_match!(r"^\d+$", &tstrings[2].unstyled) // line
+        || tstrings[3].csi != "\u{1b}[36m" || tstrings[3].unstyled != ":"
+        || tstrings[4].is_styled() || !regex_is_match!(r"^\d+$", &tstrings[4].unstyled) // column
+        || tstrings[5].csi != "\u{1b}[36m" || tstrings[5].unstyled != ":"
+        || tstrings[6].is_styled() || tstrings[6].unstyled != " "
     {
         return None;
     }
     Some(LocationTitle {
-        path: &tstrings[0].raw,
-        line: &tstrings[2].raw,
-        column: &tstrings[4].raw,
+        path: &tstrings[0].unstyled,
+        line: &tstrings[2].unstyled,
+        column: &tstrings[4].unstyled,
         message: &tstrings[7..],
     })
 }

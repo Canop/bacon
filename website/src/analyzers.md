@@ -250,7 +250,7 @@ watch = ["src"]
 Example configuration:
 
 ```TOML
-[jobs.swift_build]
+[jobs.swift-build]
 command = ["swift", "build"]
 watch = ["Sources"]
 need_stdout = true
@@ -262,6 +262,7 @@ analyzer = "swift_build"
 Example configuration:
 
 ```TOML
+[jobs.swift-lint]
 command = ["swiftlint", "lint", "--config", ".swiftlint.yml", "--strict"]
 watch = ["Sources"]
 need_stdout = true

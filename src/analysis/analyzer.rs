@@ -75,5 +75,16 @@ pub trait Analyzer {
         command_output: &mut CommandOutput,
     );
 
+    /// Receive all the lines of a command output
+    fn receive_raw_output(
+        &mut self,
+        output: &RawCommandOutput,
+        command_output: &mut CommandOutput,
+    ) {
+        for line in &output.lines {
+            self.receive_line(line.into(), command_output);
+        }
+    }
+
     fn build_report(&mut self) -> anyhow::Result<Report>;
 }

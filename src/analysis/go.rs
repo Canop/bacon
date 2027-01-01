@@ -54,8 +54,8 @@ fn recognize_line(tline: &TLine) -> GoLine {
 }
 
 fn recognize_location_code(tline: &TLine) -> Option<LocationCode> {
-    let raw = tline.to_raw();
-    if let Some((_, location, code)) = regex_captures!(r"([^\s:]+:\d+:\d+): (.+$)", &raw) {
+    let unstyled = tline.to_unstyled();
+    if let Some((_, location, code)) = regex_captures!(r"([^\s:]+:\d+:\d+): (.+$)", &unstyled) {
         return Some(LocationCode {
             location: location.to_string(),
             code: code.to_string(),
