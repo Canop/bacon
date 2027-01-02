@@ -23,7 +23,8 @@ pub struct Mission<'s> {
 }
 
 impl Mission<'_> {
-    /// Return an Ignorer according to the job's settings
+    /// Return an Ignorer according to the job's settings,
+    /// also ignoring the export files
     pub fn ignorer(&self) -> IgnorerSet {
         let mut set = IgnorerSet::default();
         if self.job.apply_gitignore != Some(false) {
@@ -51,6 +52,14 @@ impl Mission<'_> {
                 }
             }
             set.add(Box::new(glob_ignorer));
+        }
+        let exports = &self.settings.exports.exports;
+        if !exports.is_empty() {
+            let mut exports_ignorer = PathsIgnorer::default();
+            for export_settings in exports.values() {
+                exports_ignorer.add(export_settings.absolute_path(self));
+            }
+            set.add(Box::new(exports_ignorer));
         }
         set
     }
