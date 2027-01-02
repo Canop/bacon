@@ -9,10 +9,12 @@ use {
 
 mod git_ignorer;
 mod glob_ignorer;
+mod paths_ignorer;
 
 pub use {
     git_ignorer::GitIgnorer,
     glob_ignorer::GlobIgnorer,
+    paths_ignorer::PathsIgnorer,
 };
 
 /// Build glob patterns from a pattern string, generating a little more patterns

@@ -31,16 +31,23 @@ impl ExportSettings {
             line_format: exporter.default_line_format(),
         }
     }
+    /// Returns the absolute path of the export file
+    pub fn absolute_path(
+        &self,
+        mission: &Mission<'_>,
+    ) -> PathBuf {
+        if self.path.is_relative() {
+            mission.package_directory.join(&self.path)
+        } else {
+            self.path.clone()
+        }
+    }
     pub fn do_export(
         &self,
         name: &str,
         state: &MissionState<'_, '_>,
     ) -> anyhow::Result<ExportOutcome> {
-        let path = if self.path.is_relative() {
-            state.mission.package_directory.join(&self.path)
-        } else {
-            self.path.clone()
-        };
+        let path = self.absolute_path(&state.mission);
         match (self.exporter, state.cmd_result.report()) {
             (Exporter::RawOutput, _) => {
                 let mut file = BufWriter::new(File::create(&path)?);
